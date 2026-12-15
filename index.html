@@ -49,7 +49,7 @@
   .banner b{color:var(--fg)}
   .banner.err{border-color:var(--bad)}
 
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;position:relative;overflow:hidden}
   .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
   .kpi .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -88,6 +88,30 @@
   .skel{animation:sk 1.2s ease-in-out infinite;background:linear-gradient(90deg,var(--panel2),var(--line),var(--panel2));background-size:200% 100%;border-radius:10px;min-height:220px}
   @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
   @media (prefers-reduced-motion: reduce){.skel{animation:none}}
+  .kpi.wide{grid-column:1/-1;order:2}
+  @media (min-width:760px){
+    .kpi.wide{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;column-gap:32px}
+    .kpi.wide .top{grid-column:1}
+    .kpi.wide .val{grid-column:1;align-self:start}
+    .kpi.wide .soils{grid-column:2;grid-row:1/3;margin-top:0;align-self:center}
+  }
+  .soils{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .srow{display:grid;grid-template-columns:10px 64px 1fr 44px 54px 58px;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+  .sdot{width:10px;height:10px;border-radius:50%}
+  .sname{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .strack{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .strack span{display:block;height:100%;border-radius:99px;transition:width .6s ease}
+  .srow b{text-align:right}
+  .srow small{color:var(--muted);font-size:11px;text-align:right}
+  .srow .chip{font-style:normal;text-align:center;visibility:visible}
+  .srow .chip:empty{visibility:hidden}
+  @media (max-width:520px){ .srow{grid-template-columns:10px 56px 1fr 44px 54px} .srow small{display:none} }
+  .chart.wide{grid-column:1/-1}
+  .leg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .leg button{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .leg button i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .leg button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+  .tip div{white-space:nowrap}
   footer{margin-top:22px;color:var(--muted);font-size:12px;line-height:1.6;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
   footer a{color:var(--c-nem)}
   .legend-note{font-size:12px;color:var(--muted);margin:10px 2px 0}
@@ -120,7 +144,7 @@
   <p class="legend-note">Grafikler seçilen aralıktaki ortalama değerleri gösterir. Grafiğin üzerine gelince (ya da dokununca) o andaki değer görünür. Kesikli çizgiler gaz seviye eşikleridir.</p>
 
   <footer>
-    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, kapasitif toprak nemi, analog pH</div>
+    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 5 × kapasitif toprak nemi, analog pH</div>
     <div>MQ ve pH değerleri kalibrasyonsuz göreli ölçümlerdir; kesin ppm / pH için kalibre edilmelidir.</div>
   </footer>
 </div>
@@ -139,16 +163,22 @@ var CEVRIMDISI_DK = 3;      // bu kadar dakikadır veri gelmediyse "çevrimdış
 var GAZ = [1000, 2000, 3000]; // ESP32 kodundaki eşiklerle aynı
 
 /* ================== SENSÖR TANIMLARI ================== */
+// Toprak sensörlerinin adları: istersen bitki / saksı adı yaz (ör. 'Domates')
+var TOPRAK_ADLARI = ['Toprak 1', 'Toprak 2', 'Toprak 3', 'Toprak 4', 'Toprak 5'];
+var TOPRAK_KEYS   = ['toprak', 'toprak2', 'toprak3', 'toprak4', 'toprak5'];
+var TOPRAK_RENK   = ['#8ac926', '#2ec4b6', '#ffca3a', '#ff924c', '#4895ef'];
+
 var M = [
   {k:'sicaklik', ad:'Sıcaklık',     br:'°C',  dec:1, min:0,  max:50,   alt:'DHT22',               renk:'var(--c-sicaklik)'},
   {k:'nem',      ad:'Hava nemi',    br:'%',   dec:1, min:0,  max:100,  alt:'DHT22',               renk:'var(--c-nem)'},
-  {k:'toprak',   ad:'Toprak nemi',  br:'%',   dec:0, min:0,  max:100,  alt:'Kapasitif v2.0',      renk:'var(--c-toprak)', hMin:0, hMax:100},
+  {k:'toprak',   ad:'Toprak nemi',  br:'%',   dec:0, min:0,  max:100,  alt:'5 kapasitif sensör',  renk:'var(--c-toprak)', hMin:0, hMax:100,
+             keys:TOPRAK_KEYS, renkler:TOPRAK_RENK, adlar:TOPRAK_ADLARI},
   {k:'ph',       ad:'pH',           br:'',    dec:2, min:0,  max:14,   alt:'Analog pH modülü',    renk:'var(--c-ph)', hMin:0, hMax:14, ref:[7]},
   {k:'mq2',      ad:'MQ-2 duman / LPG', br:'ham', dec:0, min:0, max:4095, alt:'Gaz sensörü',     renk:'var(--c-mq2)', gaz:true, hMin:0, hMax:4095},
   {k:'mq7',      ad:'MQ-7 CO',      br:'ham', dec:0, min:0,  max:4095, alt:'Karbonmonoksit',     renk:'var(--c-mq7)', gaz:true, hMin:0, hMax:4095}
 ];
 
-var durum = { saat: 24, son: null, seri: [], ozet: null, hata: null, yuklendi: false };
+var durum = { saat: 24, son: null, seri: [], ozet: null, hata: null, yuklendi: false, gizli: {} };
 
 /* ================== YARDIMCILAR ================== */
 function $(id){ return document.getElementById(id); }
@@ -192,6 +222,13 @@ function seviye(m, v){
   if (m.k === 'ph') return phSeviye(v);
   return null;
 }
+function toprakOrt(o){
+  var s = 0, n = 0;
+  TOPRAK_KEYS.forEach(function(k){ if (o && o[k] != null){ s += Number(o[k]); n++; } });
+  return n ? s / n : null;
+}
+function renkOf(m, k){ return m.renkler ? m.renkler[m.keys.indexOf(k)] : m.renk; }
+function adOf(m, k){ return m.adlar ? m.adlar[m.keys.indexOf(k)] : m.ad; }
 
 /* ================== VERİ ================== */
 function api(yol, secenek){
@@ -205,7 +242,7 @@ function api(yol, secenek){
 function yukle(){
   var s = durum.saat;
   return Promise.all([
-    api('minilab_olcum?select=created_at,sicaklik,nem,toprak,ph,phv,mq2,mq7&order=created_at.desc&limit=1'),
+    api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,ph,phv,mq2,mq7&order=created_at.desc&limit=1'),
     api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: s }) }),
     api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: s }) })
   ]).then(function(r){
@@ -233,14 +270,34 @@ function sparkSvg(seri, k, renk){
     var y = H-4 - (p[k]-lo)/(hi-lo)*(H-8);
     return (i?'L':'M') + x.toFixed(1) + ' ' + y.toFixed(1);
   }).join(' ');
-  var lastX = 2 + (W-4), first = d.split(' ');
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+esc('Eğilim')+'">' +
+  var lastX = 2 + (W-4);
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Eğilim">' +
     '<path d="'+d+' L'+lastX+' '+H+' L2 '+H+' Z" fill="'+renk+'" opacity=".14"/>' +
     '<path d="'+d+'" fill="none" stroke="'+renk+'" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+}
+function toprakKarti(m){
+  var son = durum.son, ort = toprakOrt(son), sev = toprakSeviye(ort);
+  var satirlar = m.keys.map(function(k, i){
+    var v = son ? son[k] : null;
+    var oz = durum.ozet && durum.ozet[k] ? durum.ozet[k] : null;
+    var y = v == null ? 0 : Math.max(0, Math.min(100, v));
+    var s = seviye(m, v);
+    return '<div class="srow"><span class="sdot" style="background:'+m.renkler[i]+'"></span>' +
+      '<span class="sname">'+esc(m.adlar[i])+'</span>' +
+      '<div class="strack"><span style="width:'+y+'%;background:'+m.renkler[i]+'"></span></div>' +
+      '<b>'+(v == null ? '—' : '%'+fmt(v,0))+'</b>' +
+      '<small>'+(oz && oz.min != null ? fmt(oz.min,0)+'–'+fmt(oz.max,0) : '')+'</small>' +
+      '<em class="chip '+(s?s.c:'')+'">'+(s?esc(s.t):'')+'</em></div>';
+  }).join('');
+  return '<article class="card kpi wide" style="--c:'+m.renk+'">' +
+    '<div class="top"><span class="lbl">Toprak nemi · 5 sensör</span>'+(sev?'<span class="chip '+sev.c+'">Ortalama: '+esc(sev.t)+'</span>':'')+'</div>' +
+    '<div class="val"><b>'+fmt(ort,0)+'</b><span>% ortalama</span></div>' +
+    '<div class="soils">'+satirlar+'</div></article>';
 }
 function kartlar(){
   var son = durum.son, html = '';
   M.forEach(function(m){
+    if (m.keys){ html += toprakKarti(m); return; }
     var v = son ? son[m.k] : null;
     var sev = seviye(m, v);
     var oz = durum.ozet && durum.ozet[m.k] ? durum.ozet[m.k] : null;
@@ -264,12 +321,24 @@ function eksenYaz(d){
   if (durum.saat > 24) return GUN[d.getDay()] + ' ' + pad(d.getHours()) + ':00';
   return saatYaz(d);
 }
+function niceStep(x){
+  if (!(x > 0)) return 1;
+  var e = Math.pow(10, Math.floor(Math.log(x)/Math.LN10)), f = x/e;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e;
+}
 function grafikSvg(m, W){
-  var seri = durum.seri.filter(function(p){ return p[m.k] != null; });
-  if (seri.length < 2) return null;
+  var keys = m.keys || [m.k];
+  var gorunen = keys.filter(function(k){ return !durum.gizli[k]; });
+  var veri = {}, uygun = [];
+  gorunen.forEach(function(k){
+    veri[k] = durum.seri.filter(function(p){ return p[k] != null; });
+    if (veri[k].length >= 2) uygun.push(k);
+  });
+  if (!uygun.length) return null;
+  var tum = durum.seri.filter(function(p){ return uygun.some(function(k){ return p[k] != null; }); });
   var H = 220, ust = 10, alt = 26;
   var lo = Infinity, hi = -Infinity;
-  seri.forEach(function(p){ lo = Math.min(lo,p[m.k]); hi = Math.max(hi,p[m.k]); });
+  uygun.forEach(function(k){ veri[k].forEach(function(p){ lo = Math.min(lo,p[k]); hi = Math.max(hi,p[k]); }); });
   var pad_ = (hi-lo)*0.18 || (m.gaz ? 80 : 1);
   lo -= pad_; hi += pad_;
   if (m.hMin != null) lo = Math.max(m.hMin, lo);
@@ -284,7 +353,7 @@ function grafikSvg(m, W){
   var etiket = ticks.map(function(t){ return fmt(t, adim < 1 ? 1 : 0); });
   var sol = 14 + Math.max.apply(null, etiket.map(function(s){return s.length;})) * 6.4;
   var sag = 12;
-  var t0 = seri[0].t.getTime(), t1 = seri[seri.length-1].t.getTime();
+  var t0 = tum[0].t.getTime(), t1 = tum[tum.length-1].t.getTime();
   function X(d){ return sol + (d.getTime()-t0)/Math.max(1,t1-t0)*(W-sol-sag); }
   function Y(v){ return ust + (1-(v-lo)/(hi-lo))*(H-ust-alt); }
 
@@ -293,14 +362,12 @@ function grafikSvg(m, W){
     s += '<line class="grid" x1="'+sol+'" x2="'+(W-sag)+'" y1="'+Y(t).toFixed(1)+'" y2="'+Y(t).toFixed(1)+'"/>' +
          '<text x="'+(sol-6)+'" y="'+(Y(t)+4).toFixed(1)+'" text-anchor="end">'+etiket[i]+'</text>';
   });
-  // zaman ekseni etiketleri
   var n = Math.max(2, Math.min(6, Math.floor((W-sol-sag)/90)));
   for (var i = 0; i <= n; i++){
     var d = new Date(t0 + (t1-t0)*i/n);
     var anchor = i === 0 ? 'start' : (i === n ? 'end' : 'middle');
     s += '<text x="'+X(d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+anchor+'">'+eksenYaz(d)+'</text>';
   }
-  // referans çizgileri
   var refler = m.gaz ? GAZ : (m.ref || []);
   var adlar = m.gaz ? ['Orta','Yüksek','Tehlike'] : ['Nötr'];
   refler.forEach(function(r,i){
@@ -308,79 +375,97 @@ function grafikSvg(m, W){
     s += '<line class="ref" x1="'+sol+'" x2="'+(W-sag)+'" y1="'+Y(r).toFixed(1)+'" y2="'+Y(r).toFixed(1)+'"/>' +
          '<text x="'+(W-sag-2)+'" y="'+(Y(r)-4).toFixed(1)+'" text-anchor="end">'+adlar[i]+'</text>';
   });
-  // çizgi parçaları (veri boşluklarında kopar)
-  var bosluk = (seri.length > 2 ? (t1-t0)/(seri.length-1) : 60000) * 3.5;
-  var parcalar = [], cur = [];
-  seri.forEach(function(p,i){
-    if (i && p.t - seri[i-1].t > bosluk){ parcalar.push(cur); cur = []; }
-    cur.push(p);
+  var bosluk = (tum.length > 2 ? (t1-t0)/(tum.length-1) : 60000) * 3.5;
+  var tek = keys.length === 1;
+  uygun.forEach(function(k){
+    var renk = renkOf(m, k), seri = veri[k], parcalar = [], cur = [];
+    seri.forEach(function(p,i){
+      if (i && p.t - seri[i-1].t > bosluk){ parcalar.push(cur); cur = []; }
+      cur.push(p);
+    });
+    parcalar.push(cur);
+    var gid = 'g_' + k;
+    if (tek) s += '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+renk+'" stop-opacity=".35"/><stop offset="1" stop-color="'+renk+'" stop-opacity="0"/></linearGradient></defs>';
+    parcalar.forEach(function(pc){
+      if (pc.length === 1){ s += '<circle cx="'+X(pc[0].t).toFixed(1)+'" cy="'+Y(pc[0][k]).toFixed(1)+'" r="2.5" fill="'+renk+'"/>'; return; }
+      var dd = pc.map(function(p,i){ return (i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p[k]).toFixed(1); }).join(' ');
+      if (tek) s += '<path d="'+dd+' L'+X(pc[pc.length-1].t).toFixed(1)+' '+(H-alt)+' L'+X(pc[0].t).toFixed(1)+' '+(H-alt)+' Z" fill="url(#'+gid+')"/>';
+      s += '<path d="'+dd+'" fill="none" stroke="'+renk+'" stroke-width="'+(tek?2:1.8)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    });
   });
-  parcalar.push(cur);
-  var gid = 'g_' + m.k;
-  s += '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+m.renk+'" stop-opacity=".35"/><stop offset="1" stop-color="'+m.renk+'" stop-opacity="0"/></linearGradient></defs>';
-  parcalar.forEach(function(pc){
-    if (pc.length === 1){ s += '<circle cx="'+X(pc[0].t).toFixed(1)+'" cy="'+Y(pc[0][m.k]).toFixed(1)+'" r="2.5" fill="'+m.renk+'"/>'; return; }
-    var d = pc.map(function(p,i){ return (i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p[m.k]).toFixed(1); }).join(' ');
-    s += '<path d="'+d+' L'+X(pc[pc.length-1].t).toFixed(1)+' '+(H-alt)+' L'+X(pc[0].t).toFixed(1)+' '+(H-alt)+' Z" fill="url(#'+gid+')"/>' +
-         '<path d="'+d+'" fill="none" stroke="'+m.renk+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<line class="hl grid" style="stroke:var(--muted);opacity:0" y1="'+ust+'" y2="'+(H-alt)+'"/>';
+  uygun.forEach(function(k){
+    s += '<circle class="hd" data-k="'+k+'" r="4.5" fill="'+renkOf(m,k)+'" stroke="var(--bg)" stroke-width="2" style="opacity:0"/>';
   });
-  s += '<line id="ch_'+m.k+'" class="grid" style="stroke:'+m.renk+';opacity:0" y1="'+ust+'" y2="'+(H-alt)+'"/>' +
-       '<circle id="cd_'+m.k+'" r="4.5" fill="'+m.renk+'" stroke="var(--bg)" stroke-width="2" style="opacity:0"/>' +
-       '<rect x="'+sol+'" y="'+ust+'" width="'+(W-sol-sag)+'" height="'+(H-ust-alt)+'" fill="transparent" data-hover="'+m.k+'"/></svg>';
-  return { svg: s, seri: seri, X: X, Y: Y, W: W, H: H };
+  s += '<rect x="'+sol+'" y="'+ust+'" width="'+(W-sol-sag)+'" height="'+(H-ust-alt)+'" fill="transparent" data-hover="'+m.k+'"/></svg>';
+  return { svg: s, tum: tum, uygun: uygun, X: X, Y: Y, W: W, H: H };
 }
-function niceStep(x){
-  if (!(x > 0)) return 1;
-  var e = Math.pow(10, Math.floor(Math.log(x)/Math.LN10)), f = x/e;
-  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e;
+function legendHtml(m){
+  return m.keys.map(function(k, i){
+    var kapali = durum.gizli[k];
+    return '<button type="button" data-k="'+k+'" aria-pressed="'+(kapali?'false':'true')+'"><i style="background:'+m.renkler[i]+'"></i>'+esc(m.adlar[i])+'</button>';
+  }).join('');
 }
 function grafikler(){
   var kap = $('charts');
-  if (!kap.firstChild || kap.dataset.hazir !== '1'){
+  if (kap.dataset.hazir !== '1'){
     kap.innerHTML = M.map(function(m){
-      return '<article class="card chart" style="--c:'+m.renk+'"><h2><i></i>'+esc(m.ad)+(m.br?' <small style="color:var(--muted);font-weight:500">('+esc(m.br)+')</small>':'')+'</h2>' +
-        '<p>'+esc(m.alt)+' · <span class="rng"></span></p><div class="plot" id="plot_'+m.k+'"></div></article>';
+      return '<article class="card chart'+(m.keys?' wide':'')+'" style="--c:'+m.renk+'"><h2><i></i>'+esc(m.ad)+(m.br?' <small style="color:var(--muted);font-weight:500">('+esc(m.br)+')</small>':'')+'</h2>' +
+        '<p>'+esc(m.alt)+' · <span class="rng"></span></p>' +
+        (m.keys ? '<div class="leg" id="leg_'+m.k+'">'+legendHtml(m)+'</div>' : '') +
+        '<div class="plot" id="plot_'+m.k+'"></div></article>';
     }).join('');
     kap.dataset.hazir = '1';
   }
   M.forEach(function(m){
     var plot = $('plot_'+m.k);
     plot.parentNode.querySelector('.rng').textContent = aralikAdi();
+    if (m.keys) $('leg_'+m.k).innerHTML = legendHtml(m);
     if (!durum.yuklendi){ plot.className = 'plot skel'; plot.innerHTML = ''; return; }
     plot.className = 'plot';
     if (durum.hata && !durum.seri.length){ plot.innerHTML = '<div class="empty">Veri alınamadı.<br>İnternet bağlantını kontrol et.</div>'; return; }
     var W = Math.max(260, Math.floor(plot.clientWidth || plot.parentNode.clientWidth - 28 || 360));
     var g = grafikSvg(m, W);
     if (!g){
-      plot.innerHTML = '<div class="empty">' + (durum.seri.length ? 'Bu sensörden geçerli ölçüm yok.<br>Bağlantıyı kontrol et.' : 'Bu aralıkta henüz veri yok.<br>ESP32 ilk ölçümü gönderince grafik dolacak.') + '</div>';
+      var tumGizli = m.keys && m.keys.every(function(k){ return durum.gizli[k]; });
+      plot.innerHTML = '<div class="empty">' + (tumGizli ? 'Gösterilecek sensör seçili değil.<br>Yukarıdan bir sensöre dokun.' :
+        (durum.seri.length ? 'Bu sensörden geçerli ölçüm yok.<br>Bağlantıyı kontrol et.' : 'Bu aralıkta henüz veri yok.<br>ESP32 ilk ölçümü gönderince grafik dolacak.')) + '</div>';
       return;
     }
-    plot.innerHTML = g.svg + '<div class="tip" id="tip_'+m.k+'"></div>';
+    plot.innerHTML = g.svg + '<div class="tip"></div>';
     baglaHover(m, g, plot);
   });
 }
 function baglaHover(m, g, plot){
   var r = plot.querySelector('[data-hover]'), tip = plot.querySelector('.tip');
-  var ch = plot.querySelector('#ch_'+m.k), cd = plot.querySelector('#cd_'+m.k);
+  var hl = plot.querySelector('.hl'), dots = plot.querySelectorAll('.hd');
   function goster(ev){
     var b = plot.getBoundingClientRect();
     var px = (ev.clientX - b.left) / b.width * g.W;
     var en = 0, fark = Infinity;
-    for (var i = 0; i < g.seri.length; i++){
-      var f = Math.abs(g.X(g.seri[i].t) - px);
+    for (var i = 0; i < g.tum.length; i++){
+      var f = Math.abs(g.X(g.tum[i].t) - px);
       if (f < fark){ fark = f; en = i; }
     }
-    var p = g.seri[en], x = g.X(p.t), y = g.Y(p[m.k]);
-    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.style.opacity = .5;
-    cd.setAttribute('cx', x); cd.setAttribute('cy', y); cd.style.opacity = 1;
-    var sev = seviye(m, p[m.k]);
-    tip.innerHTML = '<b>'+fmt(p[m.k], m.dec)+' '+esc(m.br)+'</b>'+(sev?' · '+esc(sev.t):'')+'<small>'+esc(tamYaz(p.t))+'</small>';
-    var tw = tip.offsetWidth, solPx = x / g.W * b.width;
+    var p = g.tum[en], x = g.X(p.t), enUst = Infinity, satir = '';
+    hl.setAttribute('x1', x); hl.setAttribute('x2', x); hl.style.opacity = .5;
+    Array.prototype.forEach.call(dots, function(c){
+      var k = c.getAttribute('data-k');
+      if (p[k] == null){ c.style.opacity = 0; return; }
+      var y = g.Y(p[k]); enUst = Math.min(enUst, y);
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.style.opacity = 1;
+      var sev = m.keys ? seviye(m, p[k]) : seviye(m, p[k]);
+      satir += (m.keys ? '<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+renkOf(m,k)+';margin-right:6px"></i>'+esc(adOf(m,k))+': <b>'+fmt(p[k], m.dec)+' '+esc(m.br)+'</b></div>'
+                       : '<b>'+fmt(p[k], m.dec)+' '+esc(m.br)+'</b>'+(sev?' · '+esc(sev.t):''));
+    });
+    tip.innerHTML = satir + '<small>'+esc(tamYaz(p.t))+'</small>';
+    var tw = tip.offsetWidth, th = tip.offsetHeight, solPx = x / g.W * b.width;
     tip.style.left = Math.max(0, Math.min(b.width - tw, solPx - tw/2)) + 'px';
-    tip.style.top = Math.max(0, y / g.H * b.height - 56) + 'px';
+    var topPx = (enUst === Infinity ? 20 : enUst) / g.H * b.height - th - 12;
+    tip.style.top = (topPx < 0 ? (enUst / g.H * b.height + 14) : topPx) + 'px';
     tip.style.opacity = 1;
   }
-  function gizle(){ tip.style.opacity = 0; ch.style.opacity = 0; cd.style.opacity = 0; }
+  function gizle(){ tip.style.opacity = 0; hl.style.opacity = 0; Array.prototype.forEach.call(dots, function(c){ c.style.opacity = 0; }); }
   r.addEventListener('pointermove', goster);
   r.addEventListener('pointerdown', goster);
   r.addEventListener('pointerleave', gizle);
@@ -412,9 +497,9 @@ function ust(){
   pill.className = 'pill ' + (canli ? 'ok' : 'bad');
   yazi.textContent = canli ? 'Canlı' : 'Çevrimdışı';
   $('sonG').textContent = 'Son ölçüm: ' + tamYaz(new Date(son.created_at)) + ' (' + bagil(dk) + ')';
-  var parca = [];
+  var parca = [], ort = toprakOrt(son);
   if (son.sicaklik != null) parca.push('ortam <b>' + fmt(son.sicaklik,1) + ' °C</b> ve <b>%' + fmt(son.nem,0) + '</b> nem');
-  if (son.toprak != null) parca.push('toprak nemi <b>%' + fmt(son.toprak,0) + '</b>');
+  if (ort != null) parca.push('toprak nemi ortalaması <b>%' + fmt(ort,0) + '</b>');
   if (son.ph != null) parca.push('pH <b>' + fmt(son.ph,2) + '</b>');
   var g2 = gazSeviye(son.mq2), g7 = gazSeviye(son.mq7);
   var gaz = ' Gaz: MQ-2 <b>' + g2.t + '</b>, MQ-7 <b>' + g7.t + '</b>.';
@@ -432,6 +517,11 @@ $('aralik').addEventListener('click', function(e){
   durum.saat = +b.dataset.h;
   Array.prototype.forEach.call($('aralik').children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
   durum.yuklendi = false; ciz(); yukle();
+});
+$('charts').addEventListener('click', function(e){
+  var b = e.target.closest('.leg button'); if (!b) return;
+  var k = b.dataset.k; durum.gizli[k] = !durum.gizli[k];
+  grafikler();
 });
 var bekle;
 window.addEventListener('resize', function(){ clearTimeout(bekle); bekle = setTimeout(function(){ if (durum.yuklendi) grafikler(); }, 150); });
