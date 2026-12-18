@@ -144,7 +144,7 @@
   <p class="legend-note">Grafikler seçilen aralıktaki ortalama değerleri gösterir. Grafiğin üzerine gelince (ya da dokununca) o andaki değer görünür. Kesikli çizgiler gaz seviye eşikleridir.</p>
 
   <footer>
-    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 5 × kapasitif toprak nemi, analog pH</div>
+    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 3 × toprak nemi (MH-Sensor), analog pH</div>
     <div>MQ ve pH değerleri kalibrasyonsuz göreli ölçümlerdir; kesin ppm / pH için kalibre edilmelidir.</div>
   </footer>
 </div>
@@ -164,14 +164,14 @@ var GAZ = [1000, 2000, 3000]; // ESP32 kodundaki eşiklerle aynı
 
 /* ================== SENSÖR TANIMLARI ================== */
 // Toprak sensörlerinin adları: istersen bitki / saksı adı yaz (ör. 'Domates')
-var TOPRAK_ADLARI = ['Toprak 1', 'Toprak 2', 'Toprak 3', 'Toprak 4', 'Toprak 5'];
-var TOPRAK_KEYS   = ['toprak', 'toprak2', 'toprak3', 'toprak4', 'toprak5'];
-var TOPRAK_RENK   = ['#8ac926', '#2ec4b6', '#ffca3a', '#ff924c', '#4895ef'];
+var TOPRAK_ADLARI = ['Toprak 1', 'Toprak 2', 'Toprak 3'];
+var TOPRAK_KEYS   = ['toprak', 'toprak2', 'toprak3'];
+var TOPRAK_RENK   = ['#8ac926', '#2ec4b6', '#ffca3a'];
 
 var M = [
   {k:'sicaklik', ad:'Sıcaklık',     br:'°C',  dec:1, min:0,  max:50,   alt:'DHT22',               renk:'var(--c-sicaklik)'},
   {k:'nem',      ad:'Hava nemi',    br:'%',   dec:1, min:0,  max:100,  alt:'DHT22',               renk:'var(--c-nem)'},
-  {k:'toprak',   ad:'Toprak nemi',  br:'%',   dec:0, min:0,  max:100,  alt:'5 kapasitif sensör',  renk:'var(--c-toprak)', hMin:0, hMax:100,
+  {k:'toprak',   ad:'Toprak nemi',  br:'%',   dec:0, min:0,  max:100,  alt:'3 toprak nem sensörü',  renk:'var(--c-toprak)', hMin:0, hMax:100,
              keys:TOPRAK_KEYS, renkler:TOPRAK_RENK, adlar:TOPRAK_ADLARI},
   {k:'ph',       ad:'pH',           br:'',    dec:2, min:0,  max:14,   alt:'Analog pH modülü',    renk:'var(--c-ph)', hMin:0, hMax:14, ref:[7]},
   {k:'mq2',      ad:'MQ-2 duman / LPG', br:'ham', dec:0, min:0, max:4095, alt:'Gaz sensörü',     renk:'var(--c-mq2)', gaz:true, hMin:0, hMax:4095},
@@ -227,6 +227,16 @@ function toprakOrt(o){
   TOPRAK_KEYS.forEach(function(k){ if (o && o[k] != null){ s += Number(o[k]); n++; } });
   return n ? s / n : null;
 }
+function dijitalMi(i){ return !!(durum.son && durum.son.toprak_mod && ((durum.son.toprak_mod >> i) & 1)); }
+function toprakSay(son){
+  var r = { analog: [], dij: 0, islak: 0 };
+  TOPRAK_KEYS.forEach(function(k, i){
+    var v = son ? son[k] : null;
+    if (v == null) return;
+    if (son.toprak_mod && ((son.toprak_mod >> i) & 1)){ r.dij++; if (v >= 50) r.islak++; } else r.analog.push(Number(v));
+  });
+  return r;
+}
 function renkOf(m, k){ return m.renkler ? m.renkler[m.keys.indexOf(k)] : m.renk; }
 function adOf(m, k){ return m.adlar ? m.adlar[m.keys.indexOf(k)] : m.ad; }
 
@@ -242,7 +252,7 @@ function api(yol, secenek){
 function yukle(){
   var s = durum.saat;
   return Promise.all([
-    api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,ph,phv,mq2,mq7&order=created_at.desc&limit=1'),
+    api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,toprak_mod,ph,phv,mq2,mq7&order=created_at.desc&limit=1'),
     api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: s }) }),
     api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: s }) })
   ]).then(function(r){
@@ -276,22 +286,30 @@ function sparkSvg(seri, k, renk){
     '<path d="'+d+'" fill="none" stroke="'+renk+'" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
 }
 function toprakKarti(m){
-  var son = durum.son, ort = toprakOrt(son), sev = toprakSeviye(ort);
+  var son = durum.son, c = toprakSay(son), buyuk, birim, sev = null;
+  if (c.dij && !c.analog.length){
+    buyuk = c.islak + ' / ' + c.dij; birim = 'sensör ıslak';
+    sev = c.islak === c.dij ? {t:'Hepsi ıslak', c:'ok'} : (c.islak === 0 ? {t:'Hepsi kuru', c:'warn'} : {t:'Karışık', c:'ok'});
+  } else {
+    var ort = c.analog.length ? c.analog.reduce(function(a,b){return a+b;},0)/c.analog.length : null;
+    buyuk = fmt(ort, 0); birim = '% ortalama'; sev = toprakSeviye(ort);
+  }
   var satirlar = m.keys.map(function(k, i){
     var v = son ? son[k] : null;
     var oz = durum.ozet && durum.ozet[k] ? durum.ozet[k] : null;
-    var y = v == null ? 0 : Math.max(0, Math.min(100, v));
-    var s = seviye(m, v);
+    var dj = dijitalMi(i), y = v == null ? 0 : Math.max(0, Math.min(100, v));
+    var s = v == null ? null : (dj ? (v >= 50 ? {t:'Islak', c:'ok'} : {t:'Kuru', c:'warn'}) : seviye(m, v));
+    var deger = v == null ? '—' : (dj ? (v >= 50 ? 'ISLAK' : 'KURU') : '%'+fmt(v,0));
+    var kucuk = dj ? 'dijital' : (oz && oz.min != null ? fmt(oz.min,0)+'–'+fmt(oz.max,0) : '');
     return '<div class="srow"><span class="sdot" style="background:'+m.renkler[i]+'"></span>' +
       '<span class="sname">'+esc(m.adlar[i])+'</span>' +
       '<div class="strack"><span style="width:'+y+'%;background:'+m.renkler[i]+'"></span></div>' +
-      '<b>'+(v == null ? '—' : '%'+fmt(v,0))+'</b>' +
-      '<small>'+(oz && oz.min != null ? fmt(oz.min,0)+'–'+fmt(oz.max,0) : '')+'</small>' +
+      '<b>'+deger+'</b><small>'+kucuk+'</small>' +
       '<em class="chip '+(s?s.c:'')+'">'+(s?esc(s.t):'')+'</em></div>';
   }).join('');
   return '<article class="card kpi wide" style="--c:'+m.renk+'">' +
-    '<div class="top"><span class="lbl">Toprak nemi · 5 sensör</span>'+(sev?'<span class="chip '+sev.c+'">Ortalama: '+esc(sev.t)+'</span>':'')+'</div>' +
-    '<div class="val"><b>'+fmt(ort,0)+'</b><span>% ortalama</span></div>' +
+    '<div class="top"><span class="lbl">Toprak nemi · 3 sensör</span>'+(sev?'<span class="chip '+sev.c+'">'+esc(sev.t)+'</span>':'')+'</div>' +
+    '<div class="val"><b>'+buyuk+'</b><span>'+birim+'</span></div>' +
     '<div class="soils">'+satirlar+'</div></article>';
 }
 function kartlar(){
@@ -454,8 +472,9 @@ function baglaHover(m, g, plot){
       if (p[k] == null){ c.style.opacity = 0; return; }
       var y = g.Y(p[k]); enUst = Math.min(enUst, y);
       c.setAttribute('cx', x); c.setAttribute('cy', y); c.style.opacity = 1;
-      var sev = m.keys ? seviye(m, p[k]) : seviye(m, p[k]);
-      satir += (m.keys ? '<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+renkOf(m,k)+';margin-right:6px"></i>'+esc(adOf(m,k))+': <b>'+fmt(p[k], m.dec)+' '+esc(m.br)+'</b></div>'
+      var sev = m.keys ? null : seviye(m, p[k]);
+      var dj = m.keys && dijitalMi(m.keys.indexOf(k));
+      satir += (m.keys ? '<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+renkOf(m,k)+';margin-right:6px"></i>'+esc(adOf(m,k))+': <b>'+(dj ? '%'+fmt(p[k],0)+' ıslak' : fmt(p[k], m.dec)+' '+esc(m.br))+'</b></div>'
                        : '<b>'+fmt(p[k], m.dec)+' '+esc(m.br)+'</b>'+(sev?' · '+esc(sev.t):''));
     });
     tip.innerHTML = satir + '<small>'+esc(tamYaz(p.t))+'</small>';
@@ -497,9 +516,10 @@ function ust(){
   pill.className = 'pill ' + (canli ? 'ok' : 'bad');
   yazi.textContent = canli ? 'Canlı' : 'Çevrimdışı';
   $('sonG').textContent = 'Son ölçüm: ' + tamYaz(new Date(son.created_at)) + ' (' + bagil(dk) + ')';
-  var parca = [], ort = toprakOrt(son);
+  var parca = [], tc = toprakSay(son);
   if (son.sicaklik != null) parca.push('ortam <b>' + fmt(son.sicaklik,1) + ' °C</b> ve <b>%' + fmt(son.nem,0) + '</b> nem');
-  if (ort != null) parca.push('toprak nemi ortalaması <b>%' + fmt(ort,0) + '</b>');
+  if (tc.dij && !tc.analog.length) parca.push('toprakta <b>' + tc.islak + ' / ' + tc.dij + '</b> sensör ıslak');
+  else if (tc.analog.length) parca.push('toprak nemi ortalaması <b>%' + fmt(tc.analog.reduce(function(a,b){return a+b;},0)/tc.analog.length,0) + '</b>');
   if (son.ph != null) parca.push('pH <b>' + fmt(son.ph,2) + '</b>');
   var g2 = gazSeviye(son.mq2), g7 = gazSeviye(son.mq7);
   var gaz = ' Gaz: MQ-2 <b>' + g2.t + '</b>, MQ-7 <b>' + g7.t + '</b>.';
