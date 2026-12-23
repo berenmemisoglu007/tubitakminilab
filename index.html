@@ -96,16 +96,18 @@
     .kpi.wide .soils{grid-column:2;grid-row:1/3;margin-top:0;align-self:center}
   }
   .soils{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-  .srow{display:grid;grid-template-columns:10px 64px 1fr 44px 54px 58px;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+  .srow{display:grid;grid-template-columns:10px minmax(120px,190px) 1fr 44px 54px 58px;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
   .sdot{width:10px;height:10px;border-radius:50%}
-  .sname{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sname{display:flex;flex-direction:column;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .sname strong{color:var(--fg);font-size:13px}
+  .sname em{font-style:normal;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis}
   .strack{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
   .strack span{display:block;height:100%;border-radius:99px;transition:width .6s ease}
   .srow b{text-align:right}
   .srow small{color:var(--muted);font-size:11px;text-align:right}
   .srow .chip{font-style:normal;text-align:center;visibility:visible}
   .srow .chip:empty{visibility:hidden}
-  @media (max-width:520px){ .srow{grid-template-columns:10px 56px 1fr 44px 54px} .srow small{display:none} }
+  @media (max-width:520px){ .srow{grid-template-columns:10px minmax(92px,120px) 1fr 44px 54px} .srow small{display:none} }
   .chart.wide{grid-column:1/-1}
   .leg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
   .leg button{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
@@ -115,6 +117,50 @@
   footer{margin-top:22px;color:var(--muted);font-size:12px;line-height:1.6;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
   footer a{color:var(--c-nem)}
   .legend-note{font-size:12px;color:var(--muted);margin:10px 2px 0}
+
+  /* ---- numune / kontrol-deney ---- */
+  .modes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .mode{appearance:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .mode:hover{color:var(--fg)}
+  .mode[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--c-toprak)}
+  .mode small{font-weight:500;color:var(--muted);font-size:11px}
+  .mode .sd{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .mode .sd.on{background:var(--ok)}
+  .mode .sd.wait{background:transparent;border:1.5px solid var(--muted)}
+  .chip.kontrol{color:var(--c-nem);border-color:rgba(76,201,240,.45)}
+  .chip.deney{color:var(--c-toprak);border-color:rgba(138,201,38,.45)}
+  .nalan{margin-bottom:16px}
+  .nkart{padding:16px}
+  .nkart h2{margin:0 0 4px;font-size:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .nmeta{color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.5}
+  .nmeta b{color:var(--fg);font-weight:600}
+  .tblw{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;min-width:460px}
+  .tbl th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+  .tbl .pos{color:var(--ok)} .tbl .neg{color:var(--bad)}
+  .nnot{margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+  .nnot b{color:var(--fg)}
+  .tpanel{padding:14px 16px;margin-bottom:16px}
+  .tphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .tphead h2{margin:0;font-size:16px}
+  .tphead label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .tpanel input,.tpanel select{background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+  .tphead input{width:110px}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+  .tk{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}
+  .tk .tkd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted);line-height:1.4}
+  .tk .tkd b{color:var(--fg)}
+  .tkc{display:flex;flex-wrap:wrap;gap:8px}
+  .tkc select{flex:1;min-width:130px;background:var(--panel)}
+  .btn{appearance:none;border:1px solid transparent;background:var(--c-toprak);color:#0b1220;border-radius:10px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .tmsg{min-height:18px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+  .tmsg.err{color:var(--bad)} .tmsg.ok{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -132,6 +178,7 @@
         <button data-h="6" aria-pressed="false">6 sa</button>
         <button data-h="24" aria-pressed="true">24 sa</button>
         <button data-h="168" aria-pressed="false">7 gün</button>
+        <button data-h="720" aria-pressed="false">30 gün</button>
       </div>
       <div class="meta" id="sonG">—</div>
     </div>
@@ -139,12 +186,15 @@
 
   <div class="banner" id="banner"></div>
 
+  <nav class="modes" id="modlar" aria-label="Görünüm: canlı, numune ya da karşılaştırma"></nav>
+  <section id="testPanel" aria-label="Test yönetimi"></section>
+  <section class="nalan" id="numuneAlan" aria-label="Numune özeti"></section>
   <section class="kpis" id="kpis" aria-label="Anlık değerler"></section>
   <section class="charts" id="charts" aria-label="Grafikler"></section>
   <p class="legend-note">Grafikler seçilen aralıktaki ortalama değerleri gösterir. Grafiğin üzerine gelince (ya da dokununca) o andaki değer görünür. Kesikli çizgiler gaz seviye eşikleridir.</p>
 
   <footer>
-    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 3 × toprak nemi (MH-Sensor), analog pH</div>
+    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 3 kutu toprak nemi (1 kontrol + 2 deney), analog pH</div>
     <div>MQ ve pH değerleri kalibrasyonsuz göreli ölçümlerdir; kesin ppm / pH için kalibre edilmelidir.</div>
   </footer>
 </div>
@@ -163,10 +213,22 @@ var CEVRIMDISI_DK = 3;      // bu kadar dakikadır veri gelmediyse "çevrimdış
 var GAZ = [1000, 2000, 3000]; // ESP32 kodundaki eşiklerle aynı
 
 /* ================== SENSÖR TANIMLARI ================== */
-// Toprak sensörlerinin adları: istersen bitki / saksı adı yaz (ör. 'Domates')
-var TOPRAK_ADLARI = ['Toprak 1', 'Toprak 2', 'Toprak 3'];
-var TOPRAK_KEYS   = ['toprak', 'toprak2', 'toprak3'];
-var TOPRAK_RENK   = ['#8ac926', '#2ec4b6', '#ffca3a'];
+// KUTULAR: her kutuda bir toprak nem sensörü var. Kutu 2 = KONTROL (hep aynı kalır), Kutu 1 ve 3 = DENEY.
+// key = Supabase'teki sütun adı (ESP32: Toprak 1 → toprak, Toprak 2 → toprak2, Toprak 3 → toprak3)
+var KUTULAR = [
+  {id:1, key:'toprak',  rol:'deney',   renk:'#8ac926'},
+  {id:2, key:'toprak2', rol:'kontrol', renk:'#2ec4b6'},
+  {id:3, key:'toprak3', rol:'deney',   renk:'#ffca3a'}
+];
+var TOPRAK_KEYS   = KUTULAR.map(function(k){ return k.key; });
+var TOPRAK_RENK   = KUTULAR.map(function(k){ return k.renk; });
+var TOPRAK_ADLARI = ['Kutu 1', 'Kutu 2', 'Kutu 3'];      // panel bunları kendisi günceller
+
+// Test yönetimi panelinde seçilebilecek numune adları (istediğin gibi değiştir / ekle):
+var NUMUNE_SECENEKLERI = ['Numune 1', 'Numune 2', 'Numune 3', 'Numune 4'];
+// Başlatılan / biten testler Supabase'teki minilab_numune tablosundan okunur (aşağıda numuneYukle).
+var NUMUNELER = [];
+var NUMUNE_RENK = ['#8ac926', '#ff924c', '#4cc9f0', '#b388ff'];
 
 var M = [
   {k:'sicaklik', ad:'Sıcaklık',     br:'°C',  dec:1, min:0,  max:50,   alt:'DHT22',               renk:'var(--c-sicaklik)'},
@@ -178,7 +240,8 @@ var M = [
   {k:'mq7',      ad:'MQ-7 CO',      br:'ham', dec:0, min:0,  max:4095, alt:'Karbonmonoksit',     renk:'var(--c-mq7)', gaz:true, hMin:0, hMax:4095}
 ];
 
-var durum = { saat: 24, son: null, seri: [], ozet: null, hata: null, yuklendi: false, gizli: {} };
+var durum = { saat: 24, son: null, seri: [], ozet: null, hata: null, yuklendi: false, gizli: {},
+              mod: 'canli', numune: 0, span: 24*36e5, tok: 0, nler: [], nhata: null, sec: {}, pin: '', tmsg: '', tok_ok: false, mesgul: false };
 
 /* ================== YARDIMCILAR ================== */
 function $(id){ return document.getElementById(id); }
@@ -222,21 +285,57 @@ function seviye(m, v){
   if (m.k === 'ph') return phSeviye(v);
   return null;
 }
-function toprakOrt(o){
-  var s = 0, n = 0;
-  TOPRAK_KEYS.forEach(function(k){ if (o && o[k] != null){ s += Number(o[k]); n++; } });
-  return n ? s / n : null;
-}
 function dijitalMi(i){ return !!(durum.son && durum.son.toprak_mod && ((durum.son.toprak_mod >> i) & 1)); }
-function toprakSay(son){
-  var r = { analog: [], dij: 0, islak: 0 };
-  TOPRAK_KEYS.forEach(function(k, i){
-    var v = son ? son[k] : null;
-    if (v == null) return;
-    if (son.toprak_mod && ((son.toprak_mod >> i) & 1)){ r.dij++; if (v >= 50) r.islak++; } else r.analog.push(Number(v));
+function nTarih(x){ return x ? new Date(x) : null; }
+function nDurum(n){
+  var now = Date.now(), b = nTarih(n.bas), e = nTarih(n.bit);
+  if (!b || b.getTime() > now) return 'bekliyor';
+  if (e && e.getTime() <= now) return 'bitti';
+  return 'devam';
+}
+function kutuNumune(kutuId, zaman){
+  zaman = zaman || Date.now();
+  var r = null;
+  NUMUNELER.forEach(function(n){
+    if (n.kutu !== kutuId) return;
+    var b = nTarih(n.bas), e = nTarih(n.bit);
+    if (b && b.getTime() <= zaman && (!e || e.getTime() > zaman)) r = n;
   });
   return r;
 }
+var SENSOR_VARSAYILAN = { 1: 'R3', 2: 'K', 3: 'R4' };   // kutuda aktif numune yokken gösterilen ad
+function kisaAd(ad){ var m = /(\d+)\s*$/.exec(ad || ''); return m ? 'R' + m[1] : (ad || ''); }
+function sensorAdi(kutuId, numune){
+  if (kutuId === 2) return SENSOR_VARSAYILAN[2];
+  return numune ? kisaAd(numune.ad) : (SENSOR_VARSAYILAN[kutuId] || ('Kutu ' + kutuId));
+}
+function toprakAdlariGuncelle(){
+  KUTULAR.forEach(function(k, i){
+    var n = k.rol === 'kontrol' ? null : kutuNumune(k.id);
+    TOPRAK_ADLARI[i] = sensorAdi(k.id, n) + (k.rol === 'kontrol' ? ' · Kontrol' : (n ? ' · ' + n.ad : ''));
+  });
+}
+function toprakDeneyKontrol(o){
+  var dv = [], kv = null;
+  KUTULAR.forEach(function(k){
+    var v = o ? o[k.key] : null;
+    if (v == null) return;
+    if (k.rol === 'kontrol') kv = Number(v); else dv.push(Number(v));
+  });
+  return { deney: dv.length ? dv.reduce(function(a,b){return a+b;},0)/dv.length : null, kontrol: kv };
+}
+function isoOf(d){ return d.toISOString(); }
+function sure(ms){
+  var g = Math.floor(ms/864e5), sa = Math.floor(ms%864e5/36e5), dk = Math.floor(ms%36e5/6e4);
+  if (g) return g + ' g ' + sa + ' sa';
+  if (sa) return sa + ' sa ' + dk + ' dk';
+  return dk + ' dk';
+}
+function sonDeger(key){
+  for (var i = durum.seri.length - 1; i >= 0; i--) if (durum.seri[i][key] != null) return durum.seri[i][key];
+  return null;
+}
+function artiEksi(v, dec){ return v == null ? '—' : (v > 0 ? '+' : '') + fmt(v, dec); }
 function renkOf(m, k){ return m.renkler ? m.renkler[m.keys.indexOf(k)] : m.renk; }
 function adOf(m, k){ return m.adlar ? m.adlar[m.keys.indexOf(k)] : m.ad; }
 
@@ -245,25 +344,91 @@ function api(yol, secenek){
   secenek = secenek || {};
   secenek.headers = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
   return fetch(SUPABASE_URL + '/rest/v1/' + yol, secenek).then(function(r){
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) return r.text().then(function(t){
+      var m = ''; try { m = JSON.parse(t).message || ''; } catch (e) {}
+      throw new Error(m || ('HTTP ' + r.status));
+    });
     return r.json();
   });
 }
+function norm(rows){ return (rows || []).map(function(p){ p.t = new Date(p.t); return p; }); }
+function sonIstek(){
+  return api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,toprak_mod,ph,phv,mq2,mq7&order=created_at.desc&limit=1');
+}
+function aralikIstek(b, e){ return api('rpc/minilab_aralik', { method:'POST', body: JSON.stringify({ bas: isoOf(b), bit: isoOf(e) }) }); }
+function aralikOzet(b, e){ return api('rpc/minilab_aralik_ozet', { method:'POST', body: JSON.stringify({ bas: isoOf(b), bit: isoOf(e) }) }); }
+function hataYaz(e){ durum.hata = (e && e.message) || 'Bağlantı hatası'; durum.yuklendi = true; }
+
+// Karşılaştırma: her numuneyi kendi başlangıcından itibaren geçen süreye göre hizala
+function birlestir(nler){
+  var maxSpan = 0;
+  nler.forEach(function(o){ maxSpan = Math.max(maxSpan, o.bit - o.bas); });
+  var adimlar = [15, 30, 60, 120, 360, 720].map(function(d){ return d*6e4; }), adim = adimlar[adimlar.length-1];
+  for (var i = 0; i < adimlar.length; i++){ if (maxSpan / adimlar[i] <= 200){ adim = adimlar[i]; break; } }
+  var map = {};
+  nler.forEach(function(o){
+    var key = 'n' + o.i, kk = KUTULAR[o.n.kutu - 1].key;
+    o.rows.forEach(function(r){
+      var v = r[kk]; if (v == null) return;
+      var el = Math.max(0, r.t.getTime() - o.bas), bk = Math.round(el / adim);
+      var pt = map[bk] || (map[bk] = { t: new Date(bk * adim) });
+      var c = (pt['_c' + key] = (pt['_c' + key] || 0) + 1);
+      pt[key] = ((pt[key] || 0) * (c - 1) + v) / c;
+    });
+  });
+  durum.span = maxSpan;
+  return Object.keys(map).map(Number).sort(function(a,b){ return a-b; }).map(function(k){ return map[k]; });
+}
+function numuneYukle(){
+  return api('minilab_numune?select=id,ad,kutu,bas,bit&order=bas.asc,id.asc').then(function(r){
+    NUMUNELER = r || []; durum.nhata = null;
+  }).catch(function(e){ NUMUNELER = []; durum.nhata = e.message || 'hata'; });
+}
 function yukle(){
-  var s = durum.saat;
-  return Promise.all([
-    api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,toprak_mod,ph,phv,mq2,mq7&order=created_at.desc&limit=1'),
-    api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: s }) }),
-    api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: s }) })
-  ]).then(function(r){
-    if (s !== durum.saat) return;           // aralık değişmişse eski cevabı at
-    durum.son = r[0][0] || null;
-    durum.seri = (r[1] || []).map(function(p){ p.t = new Date(p.t); return p; });
-    durum.ozet = r[2] || null;
+  var tok = ++durum.tok;
+  return numuneYukle().then(function(){ if (tok === durum.tok) return yukleVeri(tok); });
+}
+function yukleVeri(tok){
+  var p, s = durum.saat, mod = durum.mod, simdi = new Date();
+  if (mod === 'numune' && !NUMUNELER[durum.numune]){ mod = durum.mod = 'canli'; $('charts').dataset.hazir = ''; }
+  function bitir(){ if (tok === durum.tok) ciz(); }
+  if (mod === 'numune'){
+    var n = NUMUNELER[durum.numune], b = nTarih(n.bas), e = nTarih(n.bit) || simdi;
+    durum.span = b ? Math.max(0, e - b) : 0;
+    p = (b && b <= simdi) ? Promise.all([sonIstek(), aralikIstek(b, e), aralikOzet(b, e)]) : Promise.all([sonIstek(), [], null]);
+    return p.then(function(r){
+      if (tok !== durum.tok) return;
+      durum.son = r[0][0] || null; durum.seri = norm(r[1]); durum.ozet = r[2];
+      durum.hata = null; durum.yuklendi = true;
+    }).catch(hataYaz).then(bitir);
+  }
+  if (mod === 'karsi'){
+    var lst = [];
+    NUMUNELER.forEach(function(n, i){ var b = nTarih(n.bas); if (b && b <= simdi) lst.push({ n: n, i: i, bas: b.getTime(), bit: (nTarih(n.bit) || simdi).getTime() }); });
+    p = Promise.all([sonIstek()].concat(lst.map(function(o){
+      return Promise.all([aralikIstek(new Date(o.bas), new Date(o.bit)), aralikOzet(new Date(o.bas), new Date(o.bit))]);
+    })));
+    return p.then(function(r){
+      if (tok !== durum.tok) return;
+      durum.son = r[0][0] || null;
+      lst.forEach(function(o, j){ o.rows = norm(r[j+1][0]); o.ozet = r[j+1][1]; });
+      durum.nler = lst; durum.seri = birlestir(lst); durum.ozet = null;
+      durum.hata = null; durum.yuklendi = true;
+    }).catch(hataYaz).then(bitir);
+  }
+  // CANLI
+  durum.span = s * 36e5;
+  var bas = new Date(simdi.getTime() - s * 36e5);
+  p = Promise.all([
+    sonIstek(),
+    s <= 168 ? api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: s }) }) : aralikIstek(bas, simdi),
+    s <= 168 ? api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: s }) }) : aralikOzet(bas, simdi)
+  ]);
+  return p.then(function(r){
+    if (tok !== durum.tok) return;
+    durum.son = r[0][0] || null; durum.seri = norm(r[1]); durum.ozet = r[2] || null;
     durum.hata = null; durum.yuklendi = true;
-  }).catch(function(e){
-    durum.hata = e.message || 'Bağlantı hatası'; durum.yuklendi = true;
-  }).then(ciz);
+  }).catch(hataYaz).then(bitir);
 }
 
 /* ================== ÇİZİM: KARTLAR ================== */
@@ -286,30 +451,26 @@ function sparkSvg(seri, k, renk){
     '<path d="'+d+'" fill="none" stroke="'+renk+'" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
 }
 function toprakKarti(m){
-  var son = durum.son, c = toprakSay(son), buyuk, birim, sev = null;
-  if (c.dij && !c.analog.length){
-    buyuk = c.islak + ' / ' + c.dij; birim = 'sensör ıslak';
-    sev = c.islak === c.dij ? {t:'Hepsi ıslak', c:'ok'} : (c.islak === 0 ? {t:'Hepsi kuru', c:'warn'} : {t:'Karışık', c:'ok'});
-  } else {
-    var ort = c.analog.length ? c.analog.reduce(function(a,b){return a+b;},0)/c.analog.length : null;
-    buyuk = fmt(ort, 0); birim = '% ortalama'; sev = toprakSeviye(ort);
-  }
-  var satirlar = m.keys.map(function(k, i){
-    var v = son ? son[k] : null;
-    var oz = durum.ozet && durum.ozet[k] ? durum.ozet[k] : null;
-    var dj = dijitalMi(i), y = v == null ? 0 : Math.max(0, Math.min(100, v));
-    var s = v == null ? null : (dj ? (v >= 50 ? {t:'Islak', c:'ok'} : {t:'Kuru', c:'warn'}) : seviye(m, v));
-    var deger = v == null ? '—' : (dj ? (v >= 50 ? 'ISLAK' : 'KURU') : '%'+fmt(v,0));
-    var kucuk = dj ? 'dijital' : (oz && oz.min != null ? fmt(oz.min,0)+'–'+fmt(oz.max,0) : '');
-    return '<div class="srow"><span class="sdot" style="background:'+m.renkler[i]+'"></span>' +
-      '<span class="sname">'+esc(m.adlar[i])+'</span>' +
-      '<div class="strack"><span style="width:'+y+'%;background:'+m.renkler[i]+'"></span></div>' +
-      '<b>'+deger+'</b><small>'+kucuk+'</small>' +
+  var son = durum.son, dk = toprakDeneyKontrol(son);
+  var sev = toprakSeviye(dk.deney);
+  var birim = '% deney ort.' + (dk.kontrol != null ? ' · kontrol %' + fmt(dk.kontrol, 0) : '');
+  var satirlar = KUTULAR.map(function(k, i){
+    var v = son ? son[k.key] : null;
+    var oz = durum.ozet && durum.ozet[k.key] ? durum.ozet[k.key] : null;
+    var y = v == null ? 0 : Math.max(0, Math.min(100, v));
+    var s = v == null ? null : toprakSeviye(v);
+    var nn = k.rol === 'kontrol' ? null : kutuNumune(k.id);
+    var alt = 'Kutu ' + k.id + ' · ' + (k.rol === 'kontrol' ? 'Kontrol · sabit' : 'Deney · ' + (nn ? nn.ad : 'numune yok'));
+    var kucuk = oz && oz.min != null ? fmt(oz.min,0)+'–'+fmt(oz.max,0) : '';
+    return '<div class="srow"><span class="sdot" style="background:'+k.renk+'"></span>' +
+      '<span class="sname"><strong>'+esc(sensorAdi(k.id, nn))+'</strong><em>'+esc(alt)+'</em></span>' +
+      '<div class="strack"><span style="width:'+y+'%;background:'+k.renk+'"></span></div>' +
+      '<b>'+(v == null ? '—' : '%'+fmt(v,0))+'</b><small>'+kucuk+'</small>' +
       '<em class="chip '+(s?s.c:'')+'">'+(s?esc(s.t):'')+'</em></div>';
   }).join('');
   return '<article class="card kpi wide" style="--c:'+m.renk+'">' +
-    '<div class="top"><span class="lbl">Toprak nemi · 3 sensör</span>'+(sev?'<span class="chip '+sev.c+'">'+esc(sev.t)+'</span>':'')+'</div>' +
-    '<div class="val"><b>'+buyuk+'</b><span>'+birim+'</span></div>' +
+    '<div class="top"><span class="lbl">Toprak nemi · kontrol / deney</span>'+(sev?'<span class="chip '+sev.c+'">'+esc(sev.t)+'</span>':'')+'</div>' +
+    '<div class="val"><b>'+fmt(dk.deney, 0)+'</b><span>'+esc(birim)+'</span></div>' +
     '<div class="soils">'+satirlar+'</div></article>';
 }
 function kartlar(){
@@ -334,10 +495,34 @@ function kartlar(){
 }
 
 /* ================== ÇİZİM: GRAFİKLER ================== */
-function aralikAdi(){ return durum.saat === 168 ? 'son 7 gün' : 'son ' + durum.saat + ' saat'; }
+function aralikAdi(){
+  if (durum.mod === 'karsi') return 'başlangıçtan beri geçen süre';
+  if (durum.mod === 'numune'){
+    var n = NUMUNELER[durum.numune], b = nTarih(n.bas), e = nTarih(n.bit);
+    return n.ad + ' · ' + (b ? tamYaz(b) : '—') + ' – ' + (e ? tamYaz(e) : 'şimdi');
+  }
+  return durum.saat === 168 ? 'son 7 gün' : durum.saat === 720 ? 'son 30 gün' : 'son ' + durum.saat + ' saat';
+}
+function gecenYaz(ms){
+  var g = Math.floor(ms/864e5), sa = Math.floor(ms%864e5/36e5);
+  if (g) return g + ' g ' + sa + ' sa';
+  var dk = Math.floor(ms%36e5/6e4);
+  return sa + ' sa' + (dk ? ' ' + dk + ' dk' : '');
+}
+function zamanYaz(d){ return durum.mod === 'karsi' ? gecenYaz(d.getTime()) + ' sonra' : tamYaz(d); }
 function eksenYaz(d){
-  if (durum.saat > 24) return GUN[d.getDay()] + ' ' + pad(d.getHours()) + ':00';
+  if (durum.mod === 'karsi') return gecenYaz(d.getTime());
+  if (durum.span > 864e5) return d.getDate() + '.' + pad(d.getMonth()+1) + ' ' + pad(d.getHours()) + ':00';
   return saatYaz(d);
+}
+function isaretler(t0, t1){
+  var o = [];
+  NUMUNELER.forEach(function(n){
+    var b = nTarih(n.bas), e = nTarih(n.bit);
+    if (b && b > t0 && b < t1) o.push({ t: b, y: n.ad + ' başladı' });
+    if (e && e > t0 && e < t1) o.push({ t: e, y: n.ad + ' bitti' });
+  });
+  return o;
 }
 function niceStep(x){
   if (!(x > 0)) return 1;
@@ -393,6 +578,18 @@ function grafikSvg(m, W){
     s += '<line class="ref" x1="'+sol+'" x2="'+(W-sag)+'" y1="'+Y(r).toFixed(1)+'" y2="'+Y(r).toFixed(1)+'"/>' +
          '<text x="'+(W-sag-2)+'" y="'+(Y(r)-4).toFixed(1)+'" text-anchor="end">'+adlar[i]+'</text>';
   });
+  if (durum.mod === 'canli'){
+    var grup = {};
+    isaretler(new Date(t0), new Date(t1)).forEach(function(o){
+      var key = Math.round(o.t.getTime() / 60000);
+      (grup[key] = grup[key] || { t: o.t, y: [] }).y.push(o.y);
+    });
+    Object.keys(grup).forEach(function(key){
+      var g = grup[key], x = X(g.t), son = x > (W - sol - sag) * .6 + sol;
+      s += '<line class="ref" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+ust+'" y2="'+(H-alt)+'"/>';
+      if (m.keys) s += '<text x="'+(son ? x-4 : x+4).toFixed(1)+'" y="'+(ust+10)+'" text-anchor="'+(son?'end':'start')+'">'+esc(g.y.join(' · '))+'</text>';
+    });
+  }
   var bosluk = (tum.length > 2 ? (t1-t0)/(tum.length-1) : 60000) * 3.5;
   var tek = keys.length === 1;
   uygun.forEach(function(k){
@@ -424,10 +621,28 @@ function legendHtml(m){
     return '<button type="button" data-k="'+k+'" aria-pressed="'+(kapali?'false':'true')+'"><i style="background:'+m.renkler[i]+'"></i>'+esc(m.adlar[i])+'</button>';
   }).join('');
 }
+function toprakNumuneM(n){
+  var kk = KUTULAR[n.kutu - 1], kc = KUTULAR[1];
+  return {k:'toprak', ad:'Toprak nemi', br:'%', dec:0, min:0, max:100, alt:'Kutu '+n.kutu+' ('+n.ad+') ve kontrol', renk:'var(--c-toprak)', hMin:0, hMax:100,
+          keys:[kk.key, kc.key], renkler:[kk.renk, kc.renk], adlar:[sensorAdi(n.kutu, n)+' · '+n.ad, 'K · Kontrol']};
+}
+function toprakKarsiM(){
+  var keys = [], renkler = [], adlar = [];
+  durum.nler.forEach(function(o){ keys.push('n'+o.i); renkler.push(NUMUNE_RENK[o.i % NUMUNE_RENK.length]); adlar.push(sensorAdi(o.n.kutu, o.n)+' · '+o.n.ad); });
+  return {k:'toprak', ad:'Toprak nemi · numune karşılaştırma', br:'%', dec:0, min:0, max:100, alt:'her numune kendi başlangıcından itibaren', renk:'var(--c-toprak)', hMin:0, hMax:100,
+          keys:keys, renkler:renkler, adlar:adlar};
+}
+function aktifM(){
+  if (durum.mod === 'karsi') return durum.nler.length ? [toprakKarsiM()] : [];
+  if (durum.mod === 'numune') return M.map(function(m){ return m.keys ? toprakNumuneM(NUMUNELER[durum.numune]) : m; });
+  return M;
+}
 function grafikler(){
-  var kap = $('charts');
+  var kap = $('charts'), L = aktifM();
+  if (durum.mod === 'numune' && nDurum(NUMUNELER[durum.numune]) === 'bekliyor') L = [];
+  if (!L.length){ kap.innerHTML = ''; kap.dataset.hazir = ''; return; }
   if (kap.dataset.hazir !== '1'){
-    kap.innerHTML = M.map(function(m){
+    kap.innerHTML = L.map(function(m){
       return '<article class="card chart'+(m.keys?' wide':'')+'" style="--c:'+m.renk+'"><h2><i></i>'+esc(m.ad)+(m.br?' <small style="color:var(--muted);font-weight:500">('+esc(m.br)+')</small>':'')+'</h2>' +
         '<p>'+esc(m.alt)+' · <span class="rng"></span></p>' +
         (m.keys ? '<div class="leg" id="leg_'+m.k+'">'+legendHtml(m)+'</div>' : '') +
@@ -435,12 +650,13 @@ function grafikler(){
     }).join('');
     kap.dataset.hazir = '1';
   }
-  M.forEach(function(m){
+  L.forEach(function(m){
     var plot = $('plot_'+m.k);
     plot.parentNode.querySelector('.rng').textContent = aralikAdi();
     if (m.keys) $('leg_'+m.k).innerHTML = legendHtml(m);
     if (!durum.yuklendi){ plot.className = 'plot skel'; plot.innerHTML = ''; return; }
     plot.className = 'plot';
+    if (durum.mod === 'numune' && NUMUNELER[durum.numune] && nDurum(NUMUNELER[durum.numune]) === 'bekliyor'){ plot.innerHTML = '<div class="empty">Bu numune henüz başlamadı.</div>'; return; }
     if (durum.hata && !durum.seri.length){ plot.innerHTML = '<div class="empty">Veri alınamadı.<br>İnternet bağlantını kontrol et.</div>'; return; }
     var W = Math.max(260, Math.floor(plot.clientWidth || plot.parentNode.clientWidth - 28 || 360));
     var g = grafikSvg(m, W);
@@ -477,7 +693,7 @@ function baglaHover(m, g, plot){
       satir += (m.keys ? '<div><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+renkOf(m,k)+';margin-right:6px"></i>'+esc(adOf(m,k))+': <b>'+(dj ? '%'+fmt(p[k],0)+' ıslak' : fmt(p[k], m.dec)+' '+esc(m.br))+'</b></div>'
                        : '<b>'+fmt(p[k], m.dec)+' '+esc(m.br)+'</b>'+(sev?' · '+esc(sev.t):''));
     });
-    tip.innerHTML = satir + '<small>'+esc(tamYaz(p.t))+'</small>';
+    tip.innerHTML = satir + '<small>'+esc(zamanYaz(p.t))+'</small>';
     var tw = tip.offsetWidth, th = tip.offsetHeight, solPx = x / g.W * b.width;
     tip.style.left = Math.max(0, Math.min(b.width - tw, solPx - tw/2)) + 'px';
     var topPx = (enUst === Infinity ? 20 : enUst) / g.H * b.height - th - 12;
@@ -516,10 +732,9 @@ function ust(){
   pill.className = 'pill ' + (canli ? 'ok' : 'bad');
   yazi.textContent = canli ? 'Canlı' : 'Çevrimdışı';
   $('sonG').textContent = 'Son ölçüm: ' + tamYaz(new Date(son.created_at)) + ' (' + bagil(dk) + ')';
-  var parca = [], tc = toprakSay(son);
+  var parca = [], tc = toprakDeneyKontrol(son);
   if (son.sicaklik != null) parca.push('ortam <b>' + fmt(son.sicaklik,1) + ' °C</b> ve <b>%' + fmt(son.nem,0) + '</b> nem');
-  if (tc.dij && !tc.analog.length) parca.push('toprakta <b>' + tc.islak + ' / ' + tc.dij + '</b> sensör ıslak');
-  else if (tc.analog.length) parca.push('toprak nemi ortalaması <b>%' + fmt(tc.analog.reduce(function(a,b){return a+b;},0)/tc.analog.length,0) + '</b>');
+  if (tc.deney != null) parca.push('toprak nemi: deney <b>%' + fmt(tc.deney,0) + '</b>' + (tc.kontrol != null ? ', kontrol <b>%' + fmt(tc.kontrol,0) + '</b>' : ''));
   if (son.ph != null) parca.push('pH <b>' + fmt(son.ph,2) + '</b>');
   var g2 = gazSeviye(son.mq2), g7 = gazSeviye(son.mq7);
   var gaz = ' Gaz: MQ-2 <b>' + g2.t + '</b>, MQ-7 <b>' + g7.t + '</b>.';
@@ -529,9 +744,140 @@ function ust(){
     banner.innerHTML = '<b>' + bagil(dk) + ' veri geldi.</b> ESP32\'nin gücünü ve WiFi bağlantısını kontrol et.';
   }
 }
-function ciz(){ ust(); kartlar(); grafikler(); }
+function modlar(){
+  var h = '<button type="button" class="mode" data-m="canli" aria-pressed="'+(durum.mod==='canli')+'"><span class="sd on"></span>Canlı</button>';
+  NUMUNELER.forEach(function(n, i){
+    var d = nDurum(n);
+    h += '<button type="button" class="mode" data-m="numune" data-i="'+i+'" aria-pressed="'+(durum.mod==='numune' && durum.numune===i)+'">' +
+      '<span class="sd '+(d==='devam'?'on':(d==='bekliyor'?'wait':''))+'"></span>'+esc(n.ad)+' <small>Kutu '+n.kutu+(d==='bitti'?' · bitti':(d==='bekliyor'?' · bekliyor':''))+'</small></button>';
+  });
+  if (NUMUNELER.length) h += '<button type="button" class="mode" data-m="karsi" aria-pressed="'+(durum.mod==='karsi')+'">Karşılaştır</button>';
+  $('modlar').innerHTML = h;
+  $('aralik').style.display = durum.mod === 'canli' ? '' : 'none';
+}
+function durumChip(d){ return d === 'devam' ? '<span class="chip ok">Devam ediyor</span>' : (d === 'bitti' ? '<span class="chip">Bitti</span>' : '<span class="chip warn">Henüz başlamadı</span>'); }
+function sqlUyari(){
+  var h = durum.hata || '';
+  return '<article class="card nkart"><h2>Veri alınamadı</h2><p class="nmeta">' + (/404|schema cache|Could not find/.test(h)
+    ? '<b>Numune verisi için Supabase\'te numune_sql.sql dosyasının bir kez çalıştırılması gerekiyor.</b> Çalıştırınca bu ekran dolacak.'
+    : 'İnternet bağlantını kontrol et; sayfa bir dakika sonra yeniden deneyecek.') + ' (' + esc(h) + ')</p></article>';
+}
+function numuneKarti(){
+  var n = NUMUNELER[durum.numune], d = nDurum(n), b = nTarih(n.bas), e = nTarih(n.bit);
+  var baslik = '<h2>' + esc(n.ad) + ' <span class="chip deney">Kutu ' + n.kutu + ' · Deney</span>' + durumChip(d) + '</h2>';
+  if (d === 'bekliyor'){
+    return '<article class="card nkart">' + baslik + '<p class="nmeta">Bu numune henüz başlamadı. Başlatmak için <b>index.html</b> içindeki <b>NUMUNELER</b> listesinde bu numunenin <b>bas</b> değerine başlangıç saatini yaz ve dosyayı GitHub\'a yükle.</p></article>';
+  }
+  var kk = KUTULAR[n.kutu - 1], kc = KUTULAR[1], oz = durum.ozet || {};
+  var son = e || new Date();
+  function satir(k, ad, chip){
+    var o = oz[k.key] || {};
+    return '<tr><td><i style="background:'+k.renk+'"></i><b>'+esc(ad)+'</b> '+chip+'</td><td>'+(sonDeger(k.key)==null?'—':'%'+fmt(sonDeger(k.key),0))+'</td><td>'+fmt(o.avg,1)+'</td><td>'+fmt(o.min,0)+'</td><td>'+fmt(o.max,0)+'</td></tr>';
+  }
+  var od = oz[kk.key] || {}, oc = oz[kc.key] || {};
+  var fark = (od.avg != null && oc.avg != null) ? od.avg - oc.avg : null;
+  var sonFark = (sonDeger(kk.key) != null && sonDeger(kc.key) != null) ? sonDeger(kk.key) - sonDeger(kc.key) : null;
+  var fr = '<tr><td><b>Fark (deney − kontrol)</b></td><td class="'+(sonFark==null?'':sonFark<0?'neg':'pos')+'">'+artiEksi(sonFark,0)+'</td><td class="'+(fark==null?'':fark<0?'neg':'pos')+'">'+artiEksi(fark,1)+'</td><td>'+artiEksi(od.min!=null&&oc.min!=null?od.min-oc.min:null,0)+'</td><td>'+artiEksi(od.max!=null&&oc.max!=null?od.max-oc.max:null,0)+'</td></tr>';
+  var ortam = [];
+  if (oz.sicaklik && oz.sicaklik.avg != null) ortam.push('ort. sıcaklık <b>' + fmt(oz.sicaklik.avg,1) + ' °C</b>');
+  if (oz.nem && oz.nem.avg != null) ortam.push('hava nemi <b>%' + fmt(oz.nem.avg,0) + '</b>');
+  if (oz.ph && oz.ph.avg != null) ortam.push('pH <b>' + fmt(oz.ph.avg,2) + '</b>');
+  return '<article class="card nkart">' + baslik +
+    '<p class="nmeta">Başlangıç <b>' + (b ? tamYaz(b) : '—') + '</b> · ' + (e ? 'Bitiş <b>' + tamYaz(e) + '</b>' : '<b>devam ediyor</b>') + ' · Süre <b>' + sure(son - b) + '</b> · <b>' + (oz.n || 0) + '</b> ölçüm' + (ortam.length ? '<br>Bu dönemde: ' + ortam.join(' · ') : '') + '</p>' +
+    '<div class="tblw"><table class="tbl"><thead><tr><th>Toprak nemi (%)</th><th>Son</th><th>Ortalama</th><th>Min</th><th>Maks</th></tr></thead><tbody>' +
+    satir(kk, sensorAdi(n.kutu, n) + ' · ' + n.ad, '<span class="chip deney">Deney</span>') +
+    satir(kc, 'K · Kutu 2', '<span class="chip kontrol">Kontrol</span>') + fr + '</tbody></table></div></article>';
+}
+function karsiKarti(){
+  if (!durum.nler.length) return '<article class="card nkart"><h2>Karşılaştırma</h2><p class="nmeta">Henüz başlamış numune yok. <b>NUMUNELER</b> listesine başlangıç saatlerini yazınca burada karşılaştırma görünür.</p></article>';
+  var kc = KUTULAR[1], satirlar = durum.nler.map(function(o){
+    var kk = KUTULAR[o.n.kutu - 1], oz = o.ozet || {}, od = oz[kk.key] || {}, oc = oz[kc.key] || {};
+    var fark = (od.avg != null && oc.avg != null) ? od.avg - oc.avg : null;
+    return '<tr><td><i style="background:'+NUMUNE_RENK[o.i % NUMUNE_RENK.length]+'"></i><b>'+esc(o.n.ad)+'</b></td><td>'+esc(sensorAdi(o.n.kutu, o.n))+' · Kutu '+o.n.kutu+'</td><td>'+durumChip(nDurum(o.n))+'</td><td>'+sure(o.bit - o.bas)+'</td>' +
+      '<td>'+fmt(od.avg,1)+'</td><td>'+fmt(od.min,0)+'–'+fmt(od.max,0)+'</td><td>'+fmt(oc.avg,1)+'</td><td class="'+(fark==null?'':fark<0?'neg':'pos')+'">'+artiEksi(fark,1)+'</td></tr>';
+  }).join('');
+  return '<article class="card nkart"><h2>Numune karşılaştırması</h2>' +
+    '<p class="nmeta">Her numune kendi başlangıcından itibaren değerlendirilir. <b>Kontrol</b> sütunu, aynı tarih aralığında Kutu 2\'nin ortalamasıdır.</p>' +
+    '<div class="tblw"><table class="tbl"><thead><tr><th>Numune</th><th>Sensör</th><th>Durum</th><th>Süre</th><th>Ort. nem %</th><th>Min–Maks</th><th>Kontrol ort.</th><th>Fark</th></tr></thead><tbody>' + satirlar + '</tbody></table></div>' +
+    '<p class="nnot">Fark pozitifse numune kontrol kutusundan daha nemli, negatifse daha kurudur.</p></article>';
+}
+function numuneAlan(){
+  var el = $('numuneAlan'), kp = $('kpis');
+  if (durum.mod === 'canli'){ el.innerHTML = ''; kp.style.display = ''; return; }
+  kp.style.display = 'none';
+  if (!durum.yuklendi){ el.innerHTML = '<div class="card skel" style="min-height:140px"></div>'; return; }
+  if (durum.hata){ el.innerHTML = sqlUyari(); return; }
+  el.innerHTML = durum.mod === 'numune' ? numuneKarti() : karsiKarti();
+}
+function testPaneli(){
+  var el = $('testPanel');
+  if (durum.mod !== 'canli'){ el.innerHTML = ''; return; }
+  if (el.innerHTML && el.contains(document.activeElement)) return;      // kullanıcı yazarken bozma
+  if (!durum.yuklendi){ el.innerHTML = ''; return; }
+  if (durum.nhata){
+    el.innerHTML = '<article class="card tpanel"><div class="tphead"><h2>Test yönetimi</h2></div><p class="nmeta" style="margin:0"><b>Henüz hazır değil:</b> Supabase\'te <b>numune_sql.sql</b> dosyasının bir kez çalıştırılması gerekiyor. (' + esc(durum.nhata) + ')</p></article>';
+    return;
+  }
+  var kullanilan = {}; NUMUNELER.forEach(function(n){ kullanilan[n.ad] = true; });
+  var ilkBos = NUMUNE_SECENEKLERI.filter(function(a){ return !kullanilan[a]; })[0] || NUMUNE_SECENEKLERI[0];
+  var kartlar_ = KUTULAR.filter(function(k){ return k.rol === 'deney'; }).map(function(k){
+    var akt = kutuNumune(k.id);
+    if (!durum.sec[k.id]) durum.sec[k.id] = ilkBos;
+    var opts = NUMUNE_SECENEKLERI.map(function(a){
+      return '<option value="'+esc(a)+'"'+(durum.sec[k.id] === a ? ' selected' : '')+'>'+esc(a)+' → '+esc(kisaAd(a))+(kullanilan[a] ? ' (daha önce kullanıldı)' : '')+'</option>';
+    }).join('');
+    var d = akt ? 'Şu an <b>' + esc(akt.ad) + '</b> · ' + sure(Date.now() - nTarih(akt.bas)) + ' önce başladı' : 'Boş · numuneyi koyup testi başlat';
+    return '<div class="tk"><div class="tkd"><span class="chip deney">Kutu '+k.id+' · Deney · sensör '+esc(sensorAdi(k.id, akt))+'</span><span>'+d+'</span></div>' +
+      '<div class="tkc"><select data-k="'+k.id+'" aria-label="Kutu '+k.id+' için numune">'+opts+'</select>' +
+      '<button type="button" class="btn" data-a="basla" data-k="'+k.id+'"'+(durum.mesgul?' disabled':'')+'>'+(akt ? '↻ Değiştir ve başlat' : '▶ Testi başlat')+'</button>' +
+      (akt ? '<button type="button" class="btn ghost" data-a="bitir" data-id="'+akt.id+'" data-k="'+k.id+'"'+(durum.mesgul?' disabled':'')+'>■ Bitir</button>' : '') + '</div></div>';
+  }).join('');
+  el.innerHTML = '<article class="card tpanel"><div class="tphead"><h2>Test yönetimi</h2>' +
+    '<label>PIN <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="••••" value="'+esc(durum.pin)+'"></label></div>' +
+    '<div class="tgrid">' + kartlar_ + '</div>' +
+    '<p class="tmsg '+(durum.tmsg ? (durum.tok_ok ? 'ok' : 'err') : '')+'" id="tmsg" role="status">'+esc(durum.tmsg)+'</p>' +
+    '<p class="nnot">Numuneyi kutuya koyduktan sonra <b>Testi başlat</b>\'a bas. O andan itibaren gelen ölçümler o numuneye sayılır. Ölçümler zaten her dakika kaydediliyor; düğme sadece hangi numunenin ne zaman başladığını işaretler. <b>Değiştir ve başlat</b> o kutudaki eski testi otomatik bitirir.</p></article>';
+}
+function testIslem(a, kutu, id){
+  if (durum.mesgul) return;
+  if (!durum.pin){ durum.tmsg = 'Önce PIN\'i yaz.'; durum.tok_ok = false; $('testPanel').innerHTML = ''; testPaneli(); return; }
+  var akt = kutuNumune(kutu), ad = durum.sec[kutu];
+  if (a === 'basla' && akt && !window.confirm('Kutu ' + kutu + '\'de ' + akt.ad + ' sürüyor. Onu bitirip ' + ad + ' testini başlatayım mı?')) return;
+  if (a === 'bitir' && !window.confirm('Kutu ' + kutu + '\'deki ' + (akt ? akt.ad : '') + ' testi bitirilsin mi?')) return;
+  durum.mesgul = true; durum.tmsg = 'Gönderiliyor…'; durum.tok_ok = true; $('testPanel').innerHTML = ''; testPaneli();
+  var istek = a === 'basla'
+    ? api('rpc/numune_baslat', { method:'POST', body: JSON.stringify({ p_pin: durum.pin, p_ad: ad, p_kutu: kutu }) })
+    : api('rpc/numune_bitir',  { method:'POST', body: JSON.stringify({ p_pin: durum.pin, p_id: id }) });
+  istek.then(function(){
+    durum.tmsg = a === 'basla' ? ('Kutu ' + kutu + ' · ' + ad + ' testi başlatıldı.') : ('Kutu ' + kutu + ' testi bitirildi.');
+    durum.tok_ok = true;
+  }).catch(function(e){
+    durum.tmsg = /PIN/.test(e.message) ? 'PIN yanlış.' : ('Yapılamadı: ' + e.message); durum.tok_ok = false;
+  }).then(function(){
+    durum.mesgul = false; $('testPanel').innerHTML = '';
+    yukle();
+  });
+}
+function ciz(){
+  toprakAdlariGuncelle(); ust(); modlar(); testPaneli(); numuneAlan();
+  if (durum.mod === 'canli') kartlar();
+  grafikler();
+}
 
 /* ================== OLAYLAR ================== */
+$('modlar').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  durum.mod = b.dataset.m; durum.numune = b.dataset.i != null ? +b.dataset.i : 0;
+  $('charts').dataset.hazir = '';
+  durum.gizli = {}; durum.seri = []; durum.ozet = null; durum.yuklendi = false; durum.hata = null;
+  ciz(); yukle();
+});
+$('testPanel').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-a]'); if (!b) return;
+  testIslem(b.dataset.a, +b.dataset.k, b.dataset.id != null ? +b.dataset.id : null);
+});
+$('testPanel').addEventListener('change', function(e){ var t = e.target; if (t.matches && t.matches('select[data-k]')) durum.sec[+t.dataset.k] = t.value; });
+$('testPanel').addEventListener('input', function(e){ if (e.target.id === 'pin') durum.pin = e.target.value; });
 $('aralik').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   durum.saat = +b.dataset.h;
