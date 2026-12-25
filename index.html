@@ -178,7 +178,6 @@
         <button data-h="6" aria-pressed="false">6 sa</button>
         <button data-h="24" aria-pressed="true">24 sa</button>
         <button data-h="168" aria-pressed="false">7 gün</button>
-        <button data-h="720" aria-pressed="false">30 gün</button>
       </div>
       <div class="meta" id="sonG">—</div>
     </div>
@@ -194,11 +193,82 @@
   <p class="legend-note">Grafikler seçilen aralıktaki ortalama değerleri gösterir. Grafiğin üzerine gelince (ya da dokununca) o andaki değer görünür. Kesikli çizgiler gaz seviye eşikleridir.</p>
 
   <footer>
-    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase · Sensörler: DHT22, MQ-2, MQ-7, 3 kutu toprak nemi (1 kontrol + 2 deney), analog pH</div>
+    <div>Her 60 saniyede bir kendiliğinden yenilenir · Veri: Supabase (Numune işaretleri bu tarayıcıda saklanır) · Sensörler: DHT22, MQ-2, MQ-7, 3 kutu toprak nemi (1 kontrol + 2 deney), analog pH</div>
     <div>MQ ve pH değerleri kalibrasyonsuz göreli ölçümlerdir; kesin ppm / pH için kalibre edilmelidir.</div>
   </footer>
 </div>
 
+<script>
+/* DEMO: sahte veri. Gerçek panelde (index.html) bu blok YOK. */
+(function(){
+  var D = 864e5, NOW0 = Date.now(), T1 = NOW0 - 5*D, T2 = NOW0 - 2*D;
+  function iso(ms){ return new Date(ms).toISOString(); }
+  var OT = [
+    {id:1, ad:'Numune 1', kutu:1, bas:iso(T1), bit:iso(T2)},
+    {id:2, ad:'Numune 2', kutu:3, bas:iso(T1), bit:iso(T2)},
+    {id:3, ad:'Numune 3', kutu:1, bas:iso(T2), bit:null}
+  ], SID = 3, DEMO_PIN = '1234';
+  try{ if(!localStorage.getItem('minilab_numune_v1')) localStorage.setItem('minilab_numune_v1', JSON.stringify({n:OT.slice(), rol:{}, sid:4})); }catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){
+    var d = document.createElement('div');
+    d.textContent = 'DEMO · sahte veri · ölçümler gerçek değil';
+    d.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#ffb703;color:#0b1220;font:600 12px system-ui;padding:6px 12px;border-radius:999px;z-index:99;opacity:.92;pointer-events:none';
+    document.body.appendChild(d);
+  });
+  function bad(msg){ return new Response(JSON.stringify({message:msg}), {status:400, headers:{'Content-Type':'application/json'}}); }
+  function rnd(i){ var x = Math.sin(i*12.9898)*43758.5453; return x - Math.floor(x); }
+  function soil(kutu, ms){
+    var h = ms/36e5, n = Math.round(ms/6e4);
+    if (kutu === 2) return 58 + 3*Math.sin(h/9) + (rnd(n)-.5)*1.5;
+    var slope, off;
+    if (kutu === 1){ slope = ms < T2 ? 1.7 : 0.9; off = 0; } else { slope = ms < T2 ? 1.1 : 1.5; off = 11; }
+    return Math.max(5, 82 - ((h+off) % 30)*slope*1.3 + (rnd(n+kutu)-.5)*2);
+  }
+  function vals(ms){
+    var h = ms/36e5, n = Math.round(ms/6e4);
+    return { sicaklik: 22 + 2.5*Math.sin((h-14)/24*6.283) + (rnd(n)-.5)*.3, nem: 46 - 6*Math.sin((h-14)/24*6.283) + (rnd(n+1)-.5)*1.2,
+      toprak: soil(1,ms), toprak2: soil(2,ms), toprak3: soil(3,ms), toprak4: null, toprak5: null,
+      ph: 6.9 + .15*Math.sin(h/7) + (rnd(n+2)-.5)*.04, mq2: 960 + 40*Math.sin(h/5) + (rnd(n+3)-.5)*30, mq7: 1100 + 60*Math.sin(h/3) + (rnd(n+4)-.5)*30 };
+  }
+  var KEYS = ['sicaklik','nem','toprak','toprak2','toprak3','toprak4','toprak5','ph','mq2','mq7'];
+  function seri(b, e){
+    var spanS = Math.max(1, (e-b)/1000), k = Math.max(60, Math.floor(spanS/240)) * 1000, out = [];
+    for (var t = Math.floor(b/k)*k; t <= e; t += k){ var r = vals(t + k/2); r.t = new Date(t).toISOString(); out.push(r); }
+    return out;
+  }
+  function ozet(b, e){
+    var rows = seri(b, e), o = { n: Math.round((e-b)/6e4) };
+    KEYS.forEach(function(k){
+      var v = rows.map(function(r){ return r[k]; }).filter(function(x){ return x != null; });
+      o[k] = v.length ? { min: Math.min.apply(null,v), max: Math.max.apply(null,v), avg: v.reduce(function(a,c){return a+c;},0)/v.length } : { min:null, max:null, avg:null };
+    });
+    return o;
+  }
+  var orig = window.fetch;
+  window.fetch = function(url, opt){
+    url = String(url);
+    if (url.indexOf('/rest/v1/') < 0) return orig.apply(this, arguments);
+    var path = url.split('/rest/v1/')[1], body = opt && opt.body ? JSON.parse(opt.body) : {}, now = Date.now(), res;
+    if (path.indexOf('minilab_olcum') === 0){ var r = vals(now); r.created_at = new Date(now - 25000).toISOString(); r.phv = 1.7; r.toprak_mod = 0; res = [r]; }
+    else if (path === 'rpc/minilab_seri') res = seri(now - body.saat*36e5, now);
+    else if (path === 'rpc/minilab_ozet') res = ozet(now - body.saat*36e5, now);
+    else if (path === 'rpc/minilab_aralik') res = seri(new Date(body.bas).getTime(), Math.min(now, new Date(body.bit).getTime()));
+    else if (path === 'rpc/minilab_aralik_ozet') res = ozet(new Date(body.bas).getTime(), Math.min(now, new Date(body.bit).getTime()));
+    else if (path.indexOf('minilab_numune') === 0) res = OT.slice();
+    else if (path === 'rpc/numune_baslat'){
+      if (body.p_pin !== DEMO_PIN) return Promise.resolve(bad('PIN yanlış'));
+      OT.forEach(function(o){ if (o.kutu === body.p_kutu && !o.bit) o.bit = new Date().toISOString(); });
+      var yn = {id: ++SID, ad: body.p_ad, kutu: body.p_kutu, bas: new Date().toISOString(), bit: null}; OT.push(yn); res = yn;
+    }
+    else if (path === 'rpc/numune_bitir'){
+      if (body.p_pin !== DEMO_PIN) return Promise.resolve(bad('PIN yanlış'));
+      OT.forEach(function(o){ if (o.id === body.p_id && !o.bit) o.bit = new Date().toISOString(); }); res = {};
+    }
+    else res = [];
+    return Promise.resolve(new Response(JSON.stringify(res), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  };
+})();
+</script>
 <script>
 (function(){
 'use strict';
@@ -213,7 +283,7 @@ var CEVRIMDISI_DK = 3;      // bu kadar dakikadır veri gelmediyse "çevrimdış
 var GAZ = [1000, 2000, 3000]; // ESP32 kodundaki eşiklerle aynı
 
 /* ================== SENSÖR TANIMLARI ================== */
-// KUTULAR: her kutuda bir toprak nem sensörü var. Kutu 2 = KONTROL (hep aynı kalır), Kutu 1 ve 3 = DENEY.
+// KUTULAR: her kutuda bir toprak nem sensörü var. Varsayılan: Kutu 2 = KONTROL, Kutu 1 ve 3 = DENEY (panelden değiştirilebilir).
 // key = Supabase'teki sütun adı (ESP32: Toprak 1 → toprak, Toprak 2 → toprak2, Toprak 3 → toprak3)
 var KUTULAR = [
   {id:1, key:'toprak',  rol:'deney',   renk:'#8ac926'},
@@ -303,10 +373,11 @@ function kutuNumune(kutuId, zaman){
   });
   return r;
 }
-var SENSOR_VARSAYILAN = { 1: 'R3', 2: 'K', 3: 'R4' };   // kutuda aktif numune yokken gösterilen ad
+var SENSOR_VARSAYILAN = { 1: 'R3', 3: 'R4' };   // kutuda aktif numune yokken gösterilen ad
 function kisaAd(ad){ var m = /(\d+)\s*$/.exec(ad || ''); return m ? 'R' + m[1] : (ad || ''); }
 function sensorAdi(kutuId, numune){
-  if (kutuId === 2) return SENSOR_VARSAYILAN[2];
+  var kk = KUTULAR[kutuId - 1];
+  if (kk && kk.rol === 'kontrol') return 'K';
   return numune ? kisaAd(numune.ad) : (SENSOR_VARSAYILAN[kutuId] || ('Kutu ' + kutuId));
 }
 function toprakAdlariGuncelle(){
@@ -355,8 +426,22 @@ function norm(rows){ return (rows || []).map(function(p){ p.t = new Date(p.t); r
 function sonIstek(){
   return api('minilab_olcum?select=created_at,sicaklik,nem,toprak,toprak2,toprak3,toprak4,toprak5,toprak_mod,ph,phv,mq2,mq7&order=created_at.desc&limit=1');
 }
-function aralikIstek(b, e){ return api('rpc/minilab_aralik', { method:'POST', body: JSON.stringify({ bas: isoOf(b), bit: isoOf(e) }) }); }
-function aralikOzet(b, e){ return api('rpc/minilab_aralik_ozet', { method:'POST', body: JSON.stringify({ bas: isoOf(b), bit: isoOf(e) }) }); }
+var SERI_KEYS = ['sicaklik','nem','toprak','toprak2','toprak3','ph','mq2','mq7'];
+function aralikIstek(b, e){
+  var saat = Math.min(168, Math.ceil((Date.now() - b.getTime()) / 36e5) + 1);
+  return api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: saat }) }).then(function(rows){
+    return (rows || []).filter(function(r){ var t = new Date(r.t).getTime(); return t >= b.getTime() - 6e4 && t <= e.getTime(); });
+  });
+}
+function ozetHesapla(rows){
+  var o = { n: rows.length };
+  SERI_KEYS.forEach(function(key){
+    var mn = null, mx = null, top = 0, c = 0;
+    rows.forEach(function(r){ var v = r[key]; if (v == null) return; if (mn === null || v < mn) mn = v; if (mx === null || v > mx) mx = v; top += v; c++; });
+    o[key] = { min: mn, max: mx, avg: c ? top / c : null };
+  });
+  return o;
+}
 function hataYaz(e){ durum.hata = (e && e.message) || 'Bağlantı hatası'; durum.yuklendi = true; }
 
 // Karşılaştırma: her numuneyi kendi başlangıcından itibaren geçen süreye göre hizala
@@ -379,11 +464,24 @@ function birlestir(nler){
   durum.span = maxSpan;
   return Object.keys(map).map(Number).sort(function(a,b){ return a-b; }).map(function(k){ return map[k]; });
 }
-function numuneYukle(){
-  return api('minilab_numune?select=id,ad,kutu,bas,bit&order=bas.asc,id.asc').then(function(r){
-    NUMUNELER = r || []; durum.nhata = null;
-  }).catch(function(e){ NUMUNELER = []; durum.nhata = e.message || 'hata'; });
+var DEPO_ANAHTAR = 'minilab_numune_v1', _bellek = null;
+function depoOku(){
+  var o = null;
+  try { var s = localStorage.getItem(DEPO_ANAHTAR); if (s) o = JSON.parse(s); } catch (e) {}
+  if (!o) o = _bellek;
+  if (!o || !o.n) o = { n: [], rol: {}, sid: 1 };
+  if (!o.rol) o.rol = {};
+  return o;
 }
+function depoYaz(o){ _bellek = o; try { localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(o)); } catch (e) {} }
+function numuneYukle(){
+  var d = depoOku();
+  KUTULAR.forEach(function(k){ if (d.rol[k.id] === 'kontrol' || d.rol[k.id] === 'deney') k.rol = d.rol[k.id]; });
+  NUMUNELER = d.n.slice().sort(function(a, b){ return new Date(a.bas) - new Date(b.bas) || a.id - b.id; });
+  durum.nhata = null;
+  return Promise.resolve();
+}
+function kontrolKutu(){ return KUTULAR.filter(function(k){ return k.rol === 'kontrol'; })[0] || null; }
 function yukle(){
   var tok = ++durum.tok;
   return numuneYukle().then(function(){ if (tok === durum.tok) return yukleVeri(tok); });
@@ -395,10 +493,10 @@ function yukleVeri(tok){
   if (mod === 'numune'){
     var n = NUMUNELER[durum.numune], b = nTarih(n.bas), e = nTarih(n.bit) || simdi;
     durum.span = b ? Math.max(0, e - b) : 0;
-    p = (b && b <= simdi) ? Promise.all([sonIstek(), aralikIstek(b, e), aralikOzet(b, e)]) : Promise.all([sonIstek(), [], null]);
+    p = (b && b <= simdi) ? Promise.all([sonIstek(), aralikIstek(b, e)]) : Promise.all([sonIstek(), []]);
     return p.then(function(r){
       if (tok !== durum.tok) return;
-      durum.son = r[0][0] || null; durum.seri = norm(r[1]); durum.ozet = r[2];
+      durum.son = r[0][0] || null; durum.seri = norm(r[1]); durum.ozet = ozetHesapla(durum.seri);
       durum.hata = null; durum.yuklendi = true;
     }).catch(hataYaz).then(bitir);
   }
@@ -406,12 +504,12 @@ function yukleVeri(tok){
     var lst = [];
     NUMUNELER.forEach(function(n, i){ var b = nTarih(n.bas); if (b && b <= simdi) lst.push({ n: n, i: i, bas: b.getTime(), bit: (nTarih(n.bit) || simdi).getTime() }); });
     p = Promise.all([sonIstek()].concat(lst.map(function(o){
-      return Promise.all([aralikIstek(new Date(o.bas), new Date(o.bit)), aralikOzet(new Date(o.bas), new Date(o.bit))]);
+      return aralikIstek(new Date(o.bas), new Date(o.bit));
     })));
     return p.then(function(r){
       if (tok !== durum.tok) return;
       durum.son = r[0][0] || null;
-      lst.forEach(function(o, j){ o.rows = norm(r[j+1][0]); o.ozet = r[j+1][1]; });
+      lst.forEach(function(o, j){ o.rows = norm(r[j+1]); o.ozet = ozetHesapla(o.rows); });
       durum.nler = lst; durum.seri = birlestir(lst); durum.ozet = null;
       durum.hata = null; durum.yuklendi = true;
     }).catch(hataYaz).then(bitir);
@@ -421,8 +519,8 @@ function yukleVeri(tok){
   var bas = new Date(simdi.getTime() - s * 36e5);
   p = Promise.all([
     sonIstek(),
-    s <= 168 ? api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: s }) }) : aralikIstek(bas, simdi),
-    s <= 168 ? api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: s }) }) : aralikOzet(bas, simdi)
+    api('rpc/minilab_seri', { method:'POST', body: JSON.stringify({ saat: Math.min(s,168) }) }),
+    api('rpc/minilab_ozet', { method:'POST', body: JSON.stringify({ saat: Math.min(s,168) }) })
   ]);
   return p.then(function(r){
     if (tok !== durum.tok) return;
@@ -622,7 +720,7 @@ function legendHtml(m){
   }).join('');
 }
 function toprakNumuneM(n){
-  var kk = KUTULAR[n.kutu - 1], kc = KUTULAR[1];
+  var kk = KUTULAR[n.kutu - 1], kc = (kontrolKutu() || KUTULAR[1]);
   return {k:'toprak', ad:'Toprak nemi', br:'%', dec:0, min:0, max:100, alt:'Kutu '+n.kutu+' ('+n.ad+') ve kontrol', renk:'var(--c-toprak)', hMin:0, hMax:100,
           keys:[kk.key, kc.key], renkler:[kk.renk, kc.renk], adlar:[sensorAdi(n.kutu, n)+' · '+n.ad, 'K · Kontrol']};
 }
@@ -758,17 +856,15 @@ function modlar(){
 function durumChip(d){ return d === 'devam' ? '<span class="chip ok">Devam ediyor</span>' : (d === 'bitti' ? '<span class="chip">Bitti</span>' : '<span class="chip warn">Henüz başlamadı</span>'); }
 function sqlUyari(){
   var h = durum.hata || '';
-  return '<article class="card nkart"><h2>Veri alınamadı</h2><p class="nmeta">' + (/404|schema cache|Could not find/.test(h)
-    ? '<b>Numune verisi için Supabase\'te numune_sql.sql dosyasının bir kez çalıştırılması gerekiyor.</b> Çalıştırınca bu ekran dolacak.'
-    : 'İnternet bağlantını kontrol et; sayfa bir dakika sonra yeniden deneyecek.') + ' (' + esc(h) + ')</p></article>';
+  return '<article class="card nkart"><h2>Veri alınamadı</h2><p class="nmeta">' + 'İnternet bağlantını kontrol et; sayfa bir dakika sonra yeniden deneyecek.' + ' (' + esc(h) + ')</p></article>';
 }
 function numuneKarti(){
   var n = NUMUNELER[durum.numune], d = nDurum(n), b = nTarih(n.bas), e = nTarih(n.bit);
   var baslik = '<h2>' + esc(n.ad) + ' <span class="chip deney">Kutu ' + n.kutu + ' · Deney</span>' + durumChip(d) + '</h2>';
   if (d === 'bekliyor'){
-    return '<article class="card nkart">' + baslik + '<p class="nmeta">Bu numune henüz başlamadı. Başlatmak için <b>index.html</b> içindeki <b>NUMUNELER</b> listesinde bu numunenin <b>bas</b> değerine başlangıç saatini yaz ve dosyayı GitHub\'a yükle.</p></article>';
+    return '<article class="card nkart">' + baslik + '<p class="nmeta">Bu numune henüz başlamadı. Başlatmak için ana sayfadaki Test yönetimi\'ni kullan.</p></article>';
   }
-  var kk = KUTULAR[n.kutu - 1], kc = KUTULAR[1], oz = durum.ozet || {};
+  var kk = KUTULAR[n.kutu - 1], kc = (kontrolKutu() || KUTULAR[1]), oz = durum.ozet || {};
   var son = e || new Date();
   function satir(k, ad, chip){
     var o = oz[k.key] || {};
@@ -786,11 +882,11 @@ function numuneKarti(){
     '<p class="nmeta">Başlangıç <b>' + (b ? tamYaz(b) : '—') + '</b> · ' + (e ? 'Bitiş <b>' + tamYaz(e) + '</b>' : '<b>devam ediyor</b>') + ' · Süre <b>' + sure(son - b) + '</b> · <b>' + (oz.n || 0) + '</b> ölçüm' + (ortam.length ? '<br>Bu dönemde: ' + ortam.join(' · ') : '') + '</p>' +
     '<div class="tblw"><table class="tbl"><thead><tr><th>Toprak nemi (%)</th><th>Son</th><th>Ortalama</th><th>Min</th><th>Maks</th></tr></thead><tbody>' +
     satir(kk, sensorAdi(n.kutu, n) + ' · ' + n.ad, '<span class="chip deney">Deney</span>') +
-    satir(kc, 'K · Kutu 2', '<span class="chip kontrol">Kontrol</span>') + fr + '</tbody></table></div></article>';
+    satir(kc, 'K · Kutu ' + kc.id, '<span class="chip kontrol">Kontrol</span>') + fr + '</tbody></table></div></article>';
 }
 function karsiKarti(){
   if (!durum.nler.length) return '<article class="card nkart"><h2>Karşılaştırma</h2><p class="nmeta">Henüz başlamış numune yok. <b>NUMUNELER</b> listesine başlangıç saatlerini yazınca burada karşılaştırma görünür.</p></article>';
-  var kc = KUTULAR[1], satirlar = durum.nler.map(function(o){
+  var kc = (kontrolKutu() || KUTULAR[1]), satirlar = durum.nler.map(function(o){
     var kk = KUTULAR[o.n.kutu - 1], oz = o.ozet || {}, od = oz[kk.key] || {}, oc = oz[kc.key] || {};
     var fark = (od.avg != null && oc.avg != null) ? od.avg - oc.avg : null;
     return '<tr><td><i style="background:'+NUMUNE_RENK[o.i % NUMUNE_RENK.length]+'"></i><b>'+esc(o.n.ad)+'</b></td><td>'+esc(sensorAdi(o.n.kutu, o.n))+' · Kutu '+o.n.kutu+'</td><td>'+durumChip(nDurum(o.n))+'</td><td>'+sure(o.bit - o.bas)+'</td>' +
@@ -812,15 +908,15 @@ function numuneAlan(){
 function testPaneli(){
   var el = $('testPanel');
   if (durum.mod !== 'canli'){ el.innerHTML = ''; return; }
-  if (el.innerHTML && el.contains(document.activeElement)) return;      // kullanıcı yazarken bozma
+  if (el.innerHTML && el.contains(document.activeElement)) return;
   if (!durum.yuklendi){ el.innerHTML = ''; return; }
-  if (durum.nhata){
-    el.innerHTML = '<article class="card tpanel"><div class="tphead"><h2>Test yönetimi</h2></div><p class="nmeta" style="margin:0"><b>Henüz hazır değil:</b> Supabase\'te <b>numune_sql.sql</b> dosyasının bir kez çalıştırılması gerekiyor. (' + esc(durum.nhata) + ')</p></article>';
-    return;
-  }
   var kullanilan = {}; NUMUNELER.forEach(function(n){ kullanilan[n.ad] = true; });
   var ilkBos = NUMUNE_SECENEKLERI.filter(function(a){ return !kullanilan[a]; })[0] || NUMUNE_SECENEKLERI[0];
-  var kartlar_ = KUTULAR.filter(function(k){ return k.rol === 'deney'; }).map(function(k){
+  var kartlar_ = KUTULAR.map(function(k){
+    var rolSec = '<select data-r="'+k.id+'" aria-label="Kutu '+k.id+' grubu"><option value="deney"'+(k.rol==='deney'?' selected':'')+'>Deney grubu</option><option value="kontrol"'+(k.rol==='kontrol'?' selected':'')+'>Kontrol grubu</option></select>';
+    if (k.rol === 'kontrol'){
+      return '<div class="tk"><div class="tkd"><span class="chip kontrol">Kutu '+k.id+' · Kontrol · sensör K</span><span>Hep sabit kalır, test gerekmez</span></div><div class="tkc">'+rolSec+'</div></div>';
+    }
     var akt = kutuNumune(k.id);
     if (!durum.sec[k.id]) durum.sec[k.id] = ilkBos;
     var opts = NUMUNE_SECENEKLERI.map(function(a){
@@ -828,35 +924,55 @@ function testPaneli(){
     }).join('');
     var d = akt ? 'Şu an <b>' + esc(akt.ad) + '</b> · ' + sure(Date.now() - nTarih(akt.bas)) + ' önce başladı' : 'Boş · numuneyi koyup testi başlat';
     return '<div class="tk"><div class="tkd"><span class="chip deney">Kutu '+k.id+' · Deney · sensör '+esc(sensorAdi(k.id, akt))+'</span><span>'+d+'</span></div>' +
-      '<div class="tkc"><select data-k="'+k.id+'" aria-label="Kutu '+k.id+' için numune">'+opts+'</select>' +
-      '<button type="button" class="btn" data-a="basla" data-k="'+k.id+'"'+(durum.mesgul?' disabled':'')+'>'+(akt ? '↻ Değiştir ve başlat' : '▶ Testi başlat')+'</button>' +
-      (akt ? '<button type="button" class="btn ghost" data-a="bitir" data-id="'+akt.id+'" data-k="'+k.id+'"'+(durum.mesgul?' disabled':'')+'>■ Bitir</button>' : '') + '</div></div>';
+      '<div class="tkc">'+rolSec+'<select data-k="'+k.id+'" aria-label="Kutu '+k.id+' için numune">'+opts+'</select>' +
+      '<button type="button" class="btn" data-a="basla" data-k="'+k.id+'">'+(akt ? '↻ Değiştir ve başlat' : '▶ Testi başlat')+'</button>' +
+      (akt ? '<button type="button" class="btn" data-a="sifirla" data-id="'+akt.id+'" data-k="'+k.id+'">↺ Sıfırla ve başlat</button><button type="button" class="btn ghost" data-a="bitir" data-id="'+akt.id+'" data-k="'+k.id+'">■ Bitir</button>' : '') + '</div></div>';
   }).join('');
-  el.innerHTML = '<article class="card tpanel"><div class="tphead"><h2>Test yönetimi</h2>' +
-    '<label>PIN <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="••••" value="'+esc(durum.pin)+'"></label></div>' +
+  el.innerHTML = '<article class="card tpanel"><div class="tphead"><h2>Test yönetimi</h2></div>' +
     '<div class="tgrid">' + kartlar_ + '</div>' +
     '<p class="tmsg '+(durum.tmsg ? (durum.tok_ok ? 'ok' : 'err') : '')+'" id="tmsg" role="status">'+esc(durum.tmsg)+'</p>' +
-    '<p class="nnot">Numuneyi kutuya koyduktan sonra <b>Testi başlat</b>\'a bas. O andan itibaren gelen ölçümler o numuneye sayılır. Ölçümler zaten her dakika kaydediliyor; düğme sadece hangi numunenin ne zaman başladığını işaretler. <b>Değiştir ve başlat</b> o kutudaki eski testi otomatik bitirir.</p></article>';
+    '<p class="nnot">Numuneyi kutuya koyunca <b>Testi başlat</b>: o andan sonraki ölçümler o numuneye sayılır. <b>Sıfırla ve başlat</b> aynı numunenin ölçümünü şu andan yeniden başlatır (eski ölçüm bu numuneden silinir, veritabanına dokunulmaz). <b>Değiştir ve başlat</b> eski testi bitirip seçilen numuneyi başlatır. Kontrol/deney seçimi her kutu için ayrı yapılır; tek kontrol kutusu olur.</p>' +
+    '<p class="nnot"><b>Önemli:</b> Bu işaretler sadece bu cihazın tarayıcısında saklanır; verilerin kendisi herkesin panelinde aynıdır. <a href="#" data-a="disari">Ayarı kopyala</a> · <a href="#" data-a="iceri">Ayarı yapıştır</a> ile başka cihaza taşıyabilirsin. Test 7 günden uzun sürerse ilk 7 gün grafiğe gelmez.</p></article>';
 }
 function testIslem(a, kutu, id){
-  if (durum.mesgul) return;
-  if (!durum.pin){ durum.tmsg = 'Önce PIN\'i yaz.'; durum.tok_ok = false; $('testPanel').innerHTML = ''; testPaneli(); return; }
+  var d = depoOku(), simdi = new Date().toISOString();
+  if (a === 'disari'){ window.prompt('Bu metni kopyala (Ctrl+C):', JSON.stringify(d)); return; }
+  if (a === 'iceri'){
+    var s = window.prompt('Kopyaladığın ayar metnini yapıştır:'); if (!s) return;
+    try { var o = JSON.parse(s); if (!o || !o.n) throw 0; depoYaz(o); durum.tmsg = 'Ayar yüklendi.'; durum.tok_ok = true; }
+    catch (e) { durum.tmsg = 'Metin geçersiz.'; durum.tok_ok = false; }
+    $('testPanel').innerHTML = ''; yukle(); return;
+  }
   var akt = kutuNumune(kutu), ad = durum.sec[kutu];
-  if (a === 'basla' && akt && !window.confirm('Kutu ' + kutu + '\'de ' + akt.ad + ' sürüyor. Onu bitirip ' + ad + ' testini başlatayım mı?')) return;
-  if (a === 'bitir' && !window.confirm('Kutu ' + kutu + '\'deki ' + (akt ? akt.ad : '') + ' testi bitirilsin mi?')) return;
-  durum.mesgul = true; durum.tmsg = 'Gönderiliyor…'; durum.tok_ok = true; $('testPanel').innerHTML = ''; testPaneli();
-  var istek = a === 'basla'
-    ? api('rpc/numune_baslat', { method:'POST', body: JSON.stringify({ p_pin: durum.pin, p_ad: ad, p_kutu: kutu }) })
-    : api('rpc/numune_bitir',  { method:'POST', body: JSON.stringify({ p_pin: durum.pin, p_id: id }) });
-  istek.then(function(){
-    durum.tmsg = a === 'basla' ? ('Kutu ' + kutu + ' · ' + ad + ' testi başlatıldı.') : ('Kutu ' + kutu + ' testi bitirildi.');
-    durum.tok_ok = true;
-  }).catch(function(e){
-    durum.tmsg = /PIN/.test(e.message) ? 'PIN yanlış.' : ('Yapılamadı: ' + e.message); durum.tok_ok = false;
-  }).then(function(){
-    durum.mesgul = false; $('testPanel').innerHTML = '';
-    yukle();
+  function bitirAkt(){ d.n.forEach(function(n){ if (n.kutu === kutu && !n.bit) n.bit = simdi; }); }
+  if (a === 'basla'){
+    if (akt && !window.confirm('Kutu ' + kutu + '\'de ' + akt.ad + ' sürüyor. Onu bitirip ' + ad + ' testini başlatayım mı?')) return;
+    bitirAkt(); d.n.push({ id: d.sid++, ad: ad, kutu: kutu, bas: simdi, bit: null });
+    durum.tmsg = 'Kutu ' + kutu + ' · ' + ad + ' testi başlatıldı.';
+  } else if (a === 'sifirla'){
+    if (!akt) return;
+    if (!window.confirm(akt.ad + ' ölçümü sıfırlanıp şu andan yeniden başlasın mı?')) return;
+    d.n = d.n.filter(function(n){ return n.id !== akt.id; });
+    d.n.push({ id: d.sid++, ad: akt.ad, kutu: kutu, bas: simdi, bit: null });
+    durum.tmsg = 'Kutu ' + kutu + ' · ' + akt.ad + ' sıfırlandı ve yeniden başladı.';
+  } else if (a === 'bitir'){
+    if (!window.confirm('Kutu ' + kutu + '\'deki ' + (akt ? akt.ad : '') + ' testi bitirilsin mi?')) return;
+    bitirAkt(); durum.tmsg = 'Kutu ' + kutu + ' testi bitirildi.';
+  }
+  durum.tok_ok = true; depoYaz(d); $('testPanel').innerHTML = ''; yukle();
+}
+function rolDegis(kutu, rol){
+  var d = depoOku(), onceki = KUTULAR.filter(function(k){ return k.rol === 'kontrol'; });
+  if (rol === 'deney' && onceki.length === 1 && onceki[0].id === kutu){ durum.tmsg = 'En az bir kontrol kutusu olmalı: başka bir kutuyu kontrol yap.'; durum.tok_ok = false; $('testPanel').innerHTML = ''; testPaneli(); return; }
+  var simdi = new Date().toISOString();
+  KUTULAR.forEach(function(k){
+    if (rol === 'kontrol' && k.rol === 'kontrol' && k.id !== kutu) d.rol[k.id] = 'deney';
   });
+  d.rol[kutu] = rol;
+  if (rol === 'kontrol') d.n.forEach(function(n){ if (n.kutu === kutu && !n.bit) n.bit = simdi; });
+  KUTULAR.forEach(function(k){ if (!d.rol[k.id]) d.rol[k.id] = k.rol; });
+  depoYaz(d); durum.tmsg = 'Kutu ' + kutu + ' artık ' + (rol === 'kontrol' ? 'kontrol' : 'deney') + ' grubu.'; durum.tok_ok = true;
+  $('testPanel').innerHTML = ''; yukle();
 }
 function ciz(){
   toprakAdlariGuncelle(); ust(); modlar(); testPaneli(); numuneAlan();
@@ -873,11 +989,11 @@ $('modlar').addEventListener('click', function(e){
   ciz(); yukle();
 });
 $('testPanel').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-a]'); if (!b) return;
+  var b = e.target.closest('[data-a]'); if (!b) return;
+  e.preventDefault();
   testIslem(b.dataset.a, +b.dataset.k, b.dataset.id != null ? +b.dataset.id : null);
 });
-$('testPanel').addEventListener('change', function(e){ var t = e.target; if (t.matches && t.matches('select[data-k]')) durum.sec[+t.dataset.k] = t.value; });
-$('testPanel').addEventListener('input', function(e){ if (e.target.id === 'pin') durum.pin = e.target.value; });
+$('testPanel').addEventListener('change', function(e){ var t = e.target; if (t.matches && t.matches('select[data-k]')) durum.sec[+t.dataset.k] = t.value; if (t.matches && t.matches('select[data-r]')) rolDegis(+t.dataset.r, t.value); });
 $('aralik').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   durum.saat = +b.dataset.h;
