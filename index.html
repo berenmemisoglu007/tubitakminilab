@@ -190,6 +190,7 @@
   <section class="nalan" id="numuneAlan" aria-label="Numune özeti"></section>
   <section class="kpis" id="kpis" aria-label="Anlık değerler"></section>
   <section class="charts" id="charts" aria-label="Grafikler"></section>
+  <section class="charts" id="testCharts" aria-label="Aktif test grafikleri"></section>
   <p class="legend-note">Grafikler seçilen aralıktaki ortalama değerleri gösterir. Grafiğin üzerine gelince (ya da dokununca) o andaki değer görünür. Kesikli çizgiler gaz seviye eşikleridir.</p>
 
   <footer>
@@ -198,77 +199,6 @@
   </footer>
 </div>
 
-<script>
-/* DEMO: sahte veri. Gerçek panelde (index.html) bu blok YOK. */
-(function(){
-  var D = 864e5, NOW0 = Date.now(), T1 = NOW0 - 5*D, T2 = NOW0 - 2*D;
-  function iso(ms){ return new Date(ms).toISOString(); }
-  var OT = [
-    {id:1, ad:'Numune 1', kutu:1, bas:iso(T1), bit:iso(T2)},
-    {id:2, ad:'Numune 2', kutu:3, bas:iso(T1), bit:iso(T2)},
-    {id:3, ad:'Numune 3', kutu:1, bas:iso(T2), bit:null}
-  ], SID = 3, DEMO_PIN = '1234';
-  try{ if(!localStorage.getItem('minilab_numune_v1')) localStorage.setItem('minilab_numune_v1', JSON.stringify({n:OT.slice(), rol:{}, sid:4})); }catch(e){}
-  document.addEventListener('DOMContentLoaded', function(){
-    var d = document.createElement('div');
-    d.textContent = 'DEMO · sahte veri · ölçümler gerçek değil';
-    d.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);background:#ffb703;color:#0b1220;font:600 12px system-ui;padding:6px 12px;border-radius:999px;z-index:99;opacity:.92;pointer-events:none';
-    document.body.appendChild(d);
-  });
-  function bad(msg){ return new Response(JSON.stringify({message:msg}), {status:400, headers:{'Content-Type':'application/json'}}); }
-  function rnd(i){ var x = Math.sin(i*12.9898)*43758.5453; return x - Math.floor(x); }
-  function soil(kutu, ms){
-    var h = ms/36e5, n = Math.round(ms/6e4);
-    if (kutu === 2) return 58 + 3*Math.sin(h/9) + (rnd(n)-.5)*1.5;
-    var slope, off;
-    if (kutu === 1){ slope = ms < T2 ? 1.7 : 0.9; off = 0; } else { slope = ms < T2 ? 1.1 : 1.5; off = 11; }
-    return Math.max(5, 82 - ((h+off) % 30)*slope*1.3 + (rnd(n+kutu)-.5)*2);
-  }
-  function vals(ms){
-    var h = ms/36e5, n = Math.round(ms/6e4);
-    return { sicaklik: 22 + 2.5*Math.sin((h-14)/24*6.283) + (rnd(n)-.5)*.3, nem: 46 - 6*Math.sin((h-14)/24*6.283) + (rnd(n+1)-.5)*1.2,
-      toprak: soil(1,ms), toprak2: soil(2,ms), toprak3: soil(3,ms), toprak4: null, toprak5: null,
-      ph: 6.9 + .15*Math.sin(h/7) + (rnd(n+2)-.5)*.04, mq2: 960 + 40*Math.sin(h/5) + (rnd(n+3)-.5)*30, mq7: 1100 + 60*Math.sin(h/3) + (rnd(n+4)-.5)*30 };
-  }
-  var KEYS = ['sicaklik','nem','toprak','toprak2','toprak3','toprak4','toprak5','ph','mq2','mq7'];
-  function seri(b, e){
-    var spanS = Math.max(1, (e-b)/1000), k = Math.max(60, Math.floor(spanS/240)) * 1000, out = [];
-    for (var t = Math.floor(b/k)*k; t <= e; t += k){ var r = vals(t + k/2); r.t = new Date(t).toISOString(); out.push(r); }
-    return out;
-  }
-  function ozet(b, e){
-    var rows = seri(b, e), o = { n: Math.round((e-b)/6e4) };
-    KEYS.forEach(function(k){
-      var v = rows.map(function(r){ return r[k]; }).filter(function(x){ return x != null; });
-      o[k] = v.length ? { min: Math.min.apply(null,v), max: Math.max.apply(null,v), avg: v.reduce(function(a,c){return a+c;},0)/v.length } : { min:null, max:null, avg:null };
-    });
-    return o;
-  }
-  var orig = window.fetch;
-  window.fetch = function(url, opt){
-    url = String(url);
-    if (url.indexOf('/rest/v1/') < 0) return orig.apply(this, arguments);
-    var path = url.split('/rest/v1/')[1], body = opt && opt.body ? JSON.parse(opt.body) : {}, now = Date.now(), res;
-    if (path.indexOf('minilab_olcum') === 0){ var r = vals(now); r.created_at = new Date(now - 25000).toISOString(); r.phv = 1.7; r.toprak_mod = 0; res = [r]; }
-    else if (path === 'rpc/minilab_seri') res = seri(now - body.saat*36e5, now);
-    else if (path === 'rpc/minilab_ozet') res = ozet(now - body.saat*36e5, now);
-    else if (path === 'rpc/minilab_aralik') res = seri(new Date(body.bas).getTime(), Math.min(now, new Date(body.bit).getTime()));
-    else if (path === 'rpc/minilab_aralik_ozet') res = ozet(new Date(body.bas).getTime(), Math.min(now, new Date(body.bit).getTime()));
-    else if (path.indexOf('minilab_numune') === 0) res = OT.slice();
-    else if (path === 'rpc/numune_baslat'){
-      if (body.p_pin !== DEMO_PIN) return Promise.resolve(bad('PIN yanlış'));
-      OT.forEach(function(o){ if (o.kutu === body.p_kutu && !o.bit) o.bit = new Date().toISOString(); });
-      var yn = {id: ++SID, ad: body.p_ad, kutu: body.p_kutu, bas: new Date().toISOString(), bit: null}; OT.push(yn); res = yn;
-    }
-    else if (path === 'rpc/numune_bitir'){
-      if (body.p_pin !== DEMO_PIN) return Promise.resolve(bad('PIN yanlış'));
-      OT.forEach(function(o){ if (o.id === body.p_id && !o.bit) o.bit = new Date().toISOString(); }); res = {};
-    }
-    else res = [];
-    return Promise.resolve(new Response(JSON.stringify(res), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-  };
-})();
-</script>
 <script>
 (function(){
 'use strict';
@@ -482,6 +412,46 @@ function numuneYukle(){
   return Promise.resolve();
 }
 function kontrolKutu(){ return KUTULAR.filter(function(k){ return k.rol === 'kontrol'; })[0] || null; }
+function aktifTestleriYukle(tok){
+  var simdi = new Date(), l = [];
+  NUMUNELER.forEach(function(n, i){
+    if (n.bit) return;
+    var b = nTarih(n.bas), k = KUTULAR[n.kutu - 1];
+    if (!b || b > simdi || !k || k.rol !== 'deney') return;
+    l.push({ n: n, i: i, bas: b, rows: [] });
+  });
+  return Promise.all(l.map(function(o){
+    return aralikIstek(o.bas, simdi).then(function(r){ o.rows = norm(r); }).catch(function(){ o.rows = []; });
+  })).then(function(){ if (tok === durum.tok) durum.aktifler = l; });
+}
+function testGrafikleri(){
+  var el = $('testCharts');
+  var L = (durum.mod === 'canli' && durum.yuklendi && durum.aktifler) ? durum.aktifler : [];
+  if (!L.length){ el.innerHTML = ''; return; }
+  el.innerHTML = L.map(function(o, j){
+    var m = toprakNumuneM(o.n);
+    return '<article class="card chart wide" style="--c:var(--c-toprak)"><h2><i></i>' + esc(sensorAdi(o.n.kutu, o.n)) + ' · ' + esc(o.n.ad) +
+      ' <small style="color:var(--muted);font-weight:500">Kutu ' + o.n.kutu + ' · yeni test (%)</small></h2>' +
+      '<p>' + esc(tamYaz(o.bas)) + ' tarihinde başladı · ' + esc(sure(Date.now() - o.bas.getTime())) + ' önce · kontrol (K) çizgisi aynı grafiğe üstten çizildi</p>' +
+      '<div class="leg">' + m.keys.map(function(k, q){ return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;margin-right:12px"><i style="width:10px;height:10px;border-radius:3px;background:' + m.renkler[q] + '"></i>' + esc(m.adlar[q]) + '</span>'; }).join('') + '</div>' +
+      '<div class="plot" id="tplot_' + j + '"></div><p class="nnot" id="tfark_' + j + '"></p></article>';
+  }).join('');
+  L.forEach(function(o, j){
+    var plot = $('tplot_' + j), m = toprakNumuneM(o.n);
+    var kk = KUTULAR[o.n.kutu - 1], kc = (kontrolKutu() || KUTULAR[1]);
+    if (o.rows.length < 2){ plot.innerHTML = '<div class="empty">Test yeni başladı.<br>İlk ölçüm en geç 1–2 dakikada gelir, sayfa kendiliğinden yenilenir.</div>'; return; }
+    var W = Math.max(260, Math.floor(plot.clientWidth || plot.parentNode.clientWidth - 28 || 360));
+    var s0 = durum.seri, g0 = durum.gizli, m0 = durum.mod;
+    durum.seri = o.rows; durum.gizli = {}; durum.mod = 'numune';
+    var g; try { g = grafikSvg(m, W); } finally { durum.seri = s0; durum.gizli = g0; durum.mod = m0; }
+    if (!g){ plot.innerHTML = '<div class="empty">Bu sensörlerden geçerli ölçüm yok.</div>'; return; }
+    plot.innerHTML = g.svg + '<div class="tip"></div>';
+    baglaHover(m, g, plot);
+    var son = null;
+    for (var q = o.rows.length - 1; q >= 0; q--){ var r = o.rows[q]; if (r[kk.key] != null && r[kc.key] != null){ son = r; break; } }
+    $('tfark_' + j).innerHTML = son ? ('Şu an: <b>' + esc(sensorAdi(o.n.kutu, o.n)) + ' %' + fmt(son[kk.key], 0) + '</b> · <b>K %' + fmt(son[kc.key], 0) + '</b> · fark <b>' + artiEksi(son[kk.key] - son[kc.key], 0) + '</b> (pozitif: numune kontrolden daha nemli)') : '';
+  });
+}
 function yukle(){
   var tok = ++durum.tok;
   return numuneYukle().then(function(){ if (tok === durum.tok) return yukleVeri(tok); });
@@ -526,6 +496,7 @@ function yukleVeri(tok){
     if (tok !== durum.tok) return;
     durum.son = r[0][0] || null; durum.seri = norm(r[1]); durum.ozet = r[2] || null;
     durum.hata = null; durum.yuklendi = true;
+    return aktifTestleriYukle(tok);
   }).catch(hataYaz).then(bitir);
 }
 
@@ -977,7 +948,7 @@ function rolDegis(kutu, rol){
 function ciz(){
   toprakAdlariGuncelle(); ust(); modlar(); testPaneli(); numuneAlan();
   if (durum.mod === 'canli') kartlar();
-  grafikler();
+  grafikler(); testGrafikleri();
 }
 
 /* ================== OLAYLAR ================== */
@@ -1006,7 +977,7 @@ $('charts').addEventListener('click', function(e){
   grafikler();
 });
 var bekle;
-window.addEventListener('resize', function(){ clearTimeout(bekle); bekle = setTimeout(function(){ if (durum.yuklendi) grafikler(); }, 150); });
+window.addEventListener('resize', function(){ clearTimeout(bekle); bekle = setTimeout(function(){ if (durum.yuklendi){ grafikler(); testGrafikleri(); } }, 150); });
 setInterval(function(){ if (!document.hidden) yukle(); }, YENILE_MS);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) yukle(); });
 
